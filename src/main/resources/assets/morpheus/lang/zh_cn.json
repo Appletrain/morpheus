@@ -1,0 +1,15 @@
+{
+  "announcement.star.goals.morpheus": "操控卡尔顿替你动手",
+  "announcement.star.role.morpheus": "莫菲丝",
+  "info.screen.roleid.morpheus": "莫菲丝 - 杀手阵营\n用法杖操控卡尔顿。左键附身，右键冲刺，蹲下退出。\n商店：法杖，卡尔顿，群星高高挂起，碰碰圆舞曲，撬棍",
+  "item.morpheus.carlton": "卡尔顿",
+  "item.morpheus.morpheus_staff": "莫菲丝法杖",
+  "item.morpheus.stars": "群星高高挂起",
+  "item.morpheus.waltz": "碰碰圆舞曲",
+  "role.morpheus.morpheus": "莫菲丝",
+  "role.morpheus.morpheus.intro": "操控卡尔顿的杀手。",
+  "rolebook.morpheus.morpheus.appendix": "卡尔顿击杀不算你的游戏时间。",
+  "rolebook.morpheus.morpheus.full": "你是莫菲丝。你能用法杖操控卡尔顿替你行动——放置、冲刺、附身，本体不必亲自去。",
+  "rolebook.morpheus.morpheus.simple": "法杖操控卡尔顿的杀手。",
+  "skill.morpheus.silent_clock": "闹钟静悄悄"
+}

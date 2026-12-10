@@ -1,0 +1,28 @@
+# gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# loom
+run/
+remappedSrc/
+
+# idea / vscode
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# local
+_backup/
+_tools/
+*.log
+*.jar
+!libs/
+# my backups
+*.bak
+*.bak-*

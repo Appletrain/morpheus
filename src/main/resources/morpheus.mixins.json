@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "org.agmas.morpheus.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "SleepTaskFulfilledMixin"
+  ],
+  "client": [
+    "client.MouseScrollMixin",
+    "client.AttackSelectMixin",
+    "client.InputLockMixin",
+    "client.MorpheusFovInvoker"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

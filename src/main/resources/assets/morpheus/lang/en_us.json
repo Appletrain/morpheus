@@ -1,0 +1,15 @@
+{
+  "announcement.star.goals.morpheus": "Puppeteer Carltons to do your killing",
+  "announcement.star.role.morpheus": "Morpheus",
+  "info.screen.roleid.morpheus": "Morpheus - Killer\nUse the staff to puppeteer Carltons. Left click to possess, right click to dash, sneak to exit.\nShop: Staff, Carlton, Stars Hung High, Bumper Waltz, Crowbar",
+  "item.morpheus.carlton": "Carlton",
+  "item.morpheus.morpheus_staff": "Morpheus Staff",
+  "item.morpheus.stars": "Stars Hung High",
+  "item.morpheus.waltz": "Bumper Waltz",
+  "role.morpheus.morpheus": "Morpheus",
+  "role.morpheus.morpheus.intro": "A killer who puppeteers Carltons.",
+  "rolebook.morpheus.morpheus.appendix": "Carlton kills do not consume your game time.",
+  "rolebook.morpheus.morpheus.full": "You are Morpheus. Command Carltons with your staff to act in your stead - place, dash, possess. Your body never has to go itself.",
+  "rolebook.morpheus.morpheus.simple": "A killer who puppeteers Carltons.",
+  "skill.morpheus.silent_clock": "Silent Alarm"
+}
