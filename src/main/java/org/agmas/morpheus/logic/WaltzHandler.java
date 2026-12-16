@@ -71,6 +71,12 @@ public final class WaltzHandler {
         }
         // 被选中的这只切成圆舞曲形态：自动转、带括号、只在舞曲期间存在
         target.setForm(CarltonEntity.FORM_WALTZ, 0);
+        // 开曲时把场上其余卡尔顿也一并切过去，闹钟放出来的那只锚不动
+        for (CarltonEntity c : CarltonHandler.aliveOf(owner.level(), owner.getUUID())) {
+            if (!MorpheusClockHandler.isAnchor(owner, c)) {
+                c.setForm(CarltonEntity.FORM_WALTZ, 0);
+            }
+        }
         comp.start(System.currentTimeMillis() + DURATION_MS, target.getUUID(), owner.position());
         ServerPlayNetworking.send(owner, new WaltzCamPayload(target.position(), true));
         pushMusic(owner, true);
@@ -166,7 +172,7 @@ public final class WaltzHandler {
         }
         comp.setBound(bound.getUUID());
         // 舞曲中换选的那只没经过 begin 的 setForm：补上，否则渲染不认、结束也回收不到。
-        if (!bound.isWaltzForm()) {
+        if (!bound.isWaltzForm() && !MorpheusClockHandler.isAnchor(owner, bound)) {
             bound.setForm(CarltonEntity.FORM_WALTZ, 0);
         }
 

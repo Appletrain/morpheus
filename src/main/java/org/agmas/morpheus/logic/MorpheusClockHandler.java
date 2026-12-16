@@ -43,6 +43,15 @@ public final class MorpheusClockHandler {
         return ANCHOR.containsKey(owner.getUUID());
     }
 
+    /** 这只在不在当闹钟锚：只有锚本身算隐身那只，半径内被连带的其它卡尔顿不算。 */
+    public static boolean isAnchor(Player owner, CarltonEntity e) {
+        if (owner == null || e == null) {
+            return false;
+        }
+        UUID id = ANCHOR.get(owner.getUUID());
+        return id != null && id.equals(e.getUUID());
+    }
+
     public static boolean onCooldown(Player owner) {
         Long until = COOLDOWN.get(owner.getUUID());
         return until != null && owner.level().getGameTime() < until;

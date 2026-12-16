@@ -48,7 +48,7 @@ public final class CarltonHandler {
         AABB box = new AABB(-30000000, level.getMinBuildHeight(), -30000000,
                 30000000, level.getMaxBuildHeight(), 30000000);
         return level.getEntitiesOfClass(CarltonEntity.class, box,
-                e -> owner == null || owner.equals(e.getOwner()));
+                e -> !e.isRemoved() && (owner == null || owner.equals(e.getOwner())));
     }
 
     public static boolean canSummon(Player player) {
@@ -60,6 +60,10 @@ public final class CarltonHandler {
 
     public static CarltonEntity summonAt(Level level, Player owner, Vec3 pos) {
         if (!(level instanceof ServerLevel serverLevel)) {
+            return null;
+        }
+        // 场上上限统一收在这里：任何路径要生都要过这道门
+        if (owner == null || aliveOf(level, owner.getUUID()).size() >= MAX_ALIVE) {
             return null;
         }
         CarltonEntity entity = new CarltonEntity(ModEntities.CARLTON, serverLevel);

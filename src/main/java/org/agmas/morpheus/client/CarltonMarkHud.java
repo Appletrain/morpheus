@@ -34,10 +34,14 @@ public final class CarltonMarkHud {
     private static final String Y_TEXT = "K";
     private static final double Y_HEIGHT = -0.15D;
     private static final double Y_RANGE = 64.0D;
-    /** 括号半宽（屏幕像素）：固定值，不随距离缩放。 */
+    /** 括号半宽（屏幕像素）：满尺寸时的值。 */
     private static final int HALF_PX = 11;
-    /** 固定高度（屏幕像素）：不做距离缩放。 */
+    /** 括号高度（屏幕像素）：满尺寸时的值。 */
     private static final int BRACKET_H = 24;
+    /** 距离缩放（自拟值）：SCALE_NEAR 内原尺寸，SCALE_FAR 起缩到 SCALE_MIN，中间线性。 */
+    private static final double SCALE_NEAR = 10.0D;
+    private static final double SCALE_FAR = 50.0D;
+    private static final float SCALE_MIN = 0.45F;
     private static final List<UUID> TARGETS = new ArrayList<>();
 
     private CarltonMarkHud() {
@@ -116,18 +120,35 @@ public final class CarltonMarkHud {
         }
     }
 
-    /** 一对象的一对括号：宽高都固定像素，中心对齐实体中部。 */
+    /** 一对象的一对括号：中心对齐实体中部，大小按到镜头的距离缩放。 */
     private static void drawAt(GuiGraphics gfx, Minecraft mc, float partialTick, Vec3 base,
                                float bbWidth, float bbHeight, int color) {
-        Vector3f mid = worldToScreen(base.x, base.y + bbHeight * 0.5D, base.z, partialTick, mc);
+        double cy = base.y + bbHeight * 0.5D;
+        Vector3f mid = worldToScreen(base.x, cy, base.z, partialTick, mc);
         if (Float.isNaN(mid.x)) {
             return;
         }
+        Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
+        double dist = eye.distanceTo(new Vec3(base.x, cy, base.z));
+        float scale = scaleFor(dist);
+        int half = Math.max(3, Math.round(HALF_PX * scale));
+        int h = Math.max(6, Math.round(BRACKET_H * scale));
         int cx = Math.round(mid.x);
-        int y0 = Math.round(mid.y) - BRACKET_H / 2;
-        int y1 = y0 + BRACKET_H;
-        drawBracket(gfx, cx - HALF_PX, y0, y1, color);
-        drawBracket(gfx, cx + HALF_PX - 1, y0, y1, color);
+        int y0 = Math.round(mid.y) - h / 2;
+        int y1 = y0 + h;
+        drawBracket(gfx, cx - half, y0, y1, color);
+        drawBracket(gfx, cx + half - 1, y0, y1, color);
+    }
+
+    private static float scaleFor(double dist) {
+        if (dist <= SCALE_NEAR) {
+            return 1.0F;
+        }
+        if (dist >= SCALE_FAR) {
+            return SCALE_MIN;
+        }
+        double t = (dist - SCALE_NEAR) / (SCALE_FAR - SCALE_NEAR);
+        return (float) (1.0D - t * (1.0D - SCALE_MIN));
     }
 
     /** 一条竖线加上下两短横，像括号 */

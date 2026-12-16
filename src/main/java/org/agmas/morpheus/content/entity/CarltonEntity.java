@@ -380,6 +380,8 @@ public class CarltonEntity extends PathfinderMob {
                     org.agmas.morpheus.init.ModItems.STAFF, StaffHandler.DASH_KILL_COOLDOWN_TICKS);
             // 圆舞曲形态：在尸体位置再生成一只，寿命继承剩下的
             if (waltz) {
+                // 接替是等量替换：先撤掉自己这条，否则满员时过不了 summonAt 的门
+                this.discard();
                 CarltonEntity born = CarltonHandler.summonAt(victim.level(), killer, victim.position());
                 if (born != null) {
                     // 时长归玩家组件管，实体只带形态标记，不再继承 tick 寿命
