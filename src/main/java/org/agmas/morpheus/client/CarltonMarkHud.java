@@ -20,17 +20,24 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * 两件事：自己名下每只卡尔顿上方一个 Y，卡尔顿 6 格内被标记的玩家画一对红色括号。
+ * 两件事：自己名下每只卡尔顿身上一个 K，卡尔顿 6 格内被标记的玩家画一对红色括号。
  * 被标记的名单由服务端推过来：阵营判定在服务端，客户端拿不到别人的角色。
  */
 @Environment(EnvType.CLIENT)
 public final class CarltonMarkHud {
 
     private static final int COLOR = 0xFFFF3030;
+    /** 圆舞曲：被选卡尔顿淡灰、被选玩家橙黄。 */
+    private static final int WALTZ_CARLTON_COLOR = 0xFFB9BCC4;
+    private static final int WALTZ_TARGET_COLOR = 0xFFFFB03A;
     private static final int Y_COLOR = 0xFF66E0FF;
-    private static final String Y_TEXT = "Y";
-    private static final double Y_HEIGHT = 0.35D;
+    private static final String Y_TEXT = "K";
+    private static final double Y_HEIGHT = -0.15D;
     private static final double Y_RANGE = 64.0D;
+    /** 括号半宽（屏幕像素）：固定值，不随距离缩放。 */
+    private static final int HALF_PX = 11;
+    /** 固定高度（屏幕像素）：不做距离缩放。 */
+    private static final int BRACKET_H = 24;
     private static final List<UUID> TARGETS = new ArrayList<>();
 
     private CarltonMarkHud() {
@@ -47,14 +54,12 @@ public final class CarltonMarkHud {
             return;
         }
         float partialTick = tracker.getGameTimeDeltaPartialTick(false);
-        Quaternionf inv = mc.gameRenderer.getMainCamera().rotation().conjugate(new Quaternionf());
-        Vector3f right = inv.transform(new Vector3f(1.0F, 0.0F, 0.0F));
 
         drawOwnCarltons(gfx, mc, partialTick);
-        drawBrackets(gfx, mc, partialTick, right);
+        drawBrackets(gfx, mc, partialTick);
     }
 
-    /** 自己名下的卡尔顿各画一个 Y，压在立绘上方一点 */
+    /** 自己名下的卡尔顿各画一个 K，压在立绘上 */
     private static void drawOwnCarltons(GuiGraphics gfx, Minecraft mc, float partialTick) {
         UUID self = mc.player.getUUID();
         for (CarltonEntity c : mc.level.getEntitiesOfClass(CarltonEntity.class,
@@ -74,7 +79,28 @@ public final class CarltonMarkHud {
         }
     }
 
-    private static void drawBrackets(GuiGraphics gfx, Minecraft mc, float partialTick, Vector3f right) {
+    private static void drawBrackets(GuiGraphics gfx, Minecraft mc, float partialTick) {
+        // 圆舞曲期间：两槽各一种颜色，走的是服务端推下来的同一份镜像
+        if (WaltzCameraState.isActive()) {
+            UUID pickedCarlton = WaltzPickState.carlton();
+            if (pickedCarlton != null) {
+                for (CarltonEntity c : mc.level.getEntitiesOfClass(CarltonEntity.class,
+                        mc.player.getBoundingBox().inflate(Y_RANGE))) {
+                    if (c.getUUID().equals(pickedCarlton)) {
+                        drawAt(gfx, mc, partialTick, c.getPosition(partialTick),
+                                c.getBbWidth(), c.getBbHeight(), WALTZ_CARLTON_COLOR);
+                        break;
+                    }
+                }
+            }
+            UUID pickedTarget = WaltzPickState.target();
+            if (pickedTarget != null && mc.level.getPlayerByUUID(pickedTarget) instanceof AbstractClientPlayer pt
+                    && pt.isAlive() && !pt.isSpectator()) {
+                drawAt(gfx, mc, partialTick, pt.getPosition(partialTick),
+                        pt.getBbWidth(), pt.getBbHeight(), WALTZ_TARGET_COLOR);
+            }
+            return;
+        }
         if (TARGETS.isEmpty()) {
             return;
         }
@@ -85,33 +111,30 @@ public final class CarltonMarkHud {
             if (!target.isAlive() || target.isSpectator()) {
                 continue;
             }
-            Vec3 base = target.getPosition(partialTick);
-            double halfW = target.getBbWidth() * 0.5D + 0.06D;
-            Vector3f mid = worldToScreen(base.x, base.y + target.getBbHeight() * 0.5D, base.z, partialTick, mc);
-            Vector3f top = worldToScreen(base.x, base.y + target.getBbHeight() + 0.12D, base.z, partialTick, mc);
-            Vector3f bottom = worldToScreen(base.x, base.y - 0.06D, base.z, partialTick, mc);
-            Vector3f edge = worldToScreen(base.x + right.x * halfW, base.y + target.getBbHeight() * 0.5D,
-                    base.z + right.z * halfW, partialTick, mc);
-            if (Float.isNaN(mid.x) || Float.isNaN(top.x) || Float.isNaN(bottom.x) || Float.isNaN(edge.x)) {
-                continue;
-            }
-            int halfPx = Math.max(3, Math.round(Math.abs(edge.x - mid.x)));
-            int cx = Math.round(mid.x);
-            int y0 = Math.min(Math.round(top.y), Math.round(bottom.y));
-            int y1 = Math.max(Math.round(top.y), Math.round(bottom.y));
-            if (y1 - y0 < 12) {
-                y1 = y0 + 12;
-            }
-            drawBracket(gfx, cx - halfPx, y0, y1);
-            drawBracket(gfx, cx + halfPx - 1, y0, y1);
+            drawAt(gfx, mc, partialTick, target.getPosition(partialTick),
+                    target.getBbWidth(), target.getBbHeight(), COLOR);
         }
     }
 
+    /** 一对象的一对括号：宽高都固定像素，中心对齐实体中部。 */
+    private static void drawAt(GuiGraphics gfx, Minecraft mc, float partialTick, Vec3 base,
+                               float bbWidth, float bbHeight, int color) {
+        Vector3f mid = worldToScreen(base.x, base.y + bbHeight * 0.5D, base.z, partialTick, mc);
+        if (Float.isNaN(mid.x)) {
+            return;
+        }
+        int cx = Math.round(mid.x);
+        int y0 = Math.round(mid.y) - BRACKET_H / 2;
+        int y1 = y0 + BRACKET_H;
+        drawBracket(gfx, cx - HALF_PX, y0, y1, color);
+        drawBracket(gfx, cx + HALF_PX - 1, y0, y1, color);
+    }
+
     /** 一条竖线加上下两短横，像括号 */
-    private static void drawBracket(GuiGraphics gfx, int x, int y0, int y1) {
-        gfx.fill(x, y0, x + 1, y1, COLOR);
-        gfx.fill(x - 1, y0, x + 2, y0 + 1, COLOR);
-        gfx.fill(x - 1, y1 - 1, x + 2, y1, COLOR);
+    private static void drawBracket(GuiGraphics gfx, int x, int y0, int y1, int color) {
+        gfx.fill(x, y0, x + 1, y1, color);
+        gfx.fill(x - 1, y0, x + 2, y0 + 1, color);
+        gfx.fill(x - 1, y1 - 1, x + 2, y1, color);
     }
 
     private static Vector3f worldToScreen(double x, double y, double z, float partialTick, Minecraft mc) {

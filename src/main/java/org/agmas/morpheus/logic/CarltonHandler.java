@@ -8,6 +8,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.agmas.morpheus.cca.MorpheusComponents;
+import org.agmas.morpheus.cca.MorpheusSelectComponent;
 import org.agmas.morpheus.Morpheus;
 import org.agmas.morpheus.content.entity.CarltonEntity;
 import org.agmas.morpheus.game.roles.killer.MorpheusRole;
@@ -24,6 +26,7 @@ public final class CarltonHandler {
     public static final double PLACE_RANGE = 6.0D;
     public static final double RECLAIM_RANGE = 4.0D;
     public static final double SELECT_RANGE = 10.0D;
+    public static final double STARS_RADIUS = 5.0D;
 
     private CarltonHandler() {
     }
@@ -79,22 +82,30 @@ public final class CarltonHandler {
     }
 
     /** 群星高高挂：以最近的卡尔顿为中心，随机位置补到上限。 */
+    /** 群星高高挂：找中心（被选择 > 被附身 > 最近），把场上其他卡尔顿聚到
+     *  半径 5 格内的随机位置；不足上限才消耗物品栏里的卡尔顿补足。 */
     public static boolean summonManyAround(ServerPlayer player) {
         if (!isMorpheus(player)) {
             return false;
         }
-        CarltonEntity center = nearest(player, SELECT_RANGE);
+        CarltonEntity center = resolveFocus(player);
         if (center == null) {
             return false;
         }
-        int alive = aliveOf(player.level(), player.getUUID()).size();
-        if (alive >= MAX_ALIVE) {
-            return false;
+        List<CarltonEntity> all = aliveOf(player.level(), player.getUUID());
+        for (CarltonEntity e : all) {
+            if (e == center) {
+                continue;
+            }
+            Vec3 pos = around(player, center);
+            e.moveTo(pos.x, pos.y, pos.z, e.getYRot(), e.getXRot());
         }
+        int alive = all.size();
         while (alive < MAX_ALIVE) {
-            double ang = player.getRandom().nextDouble() * Math.PI * 2.0D;
-            double r = 1.5D + player.getRandom().nextDouble() * 3.5D;
-            Vec3 pos = center.position().add(Math.cos(ang) * r, 0.0D, Math.sin(ang) * r);
+            if (!consumeCarltonItem(player)) {
+                break;
+            }
+            Vec3 pos = around(player, center);
             if (summonAt(player.level(), player, pos) == null) {
                 break;
             }
@@ -103,13 +114,46 @@ public final class CarltonHandler {
         return true;
     }
 
+    /** 群星的中心：被选择的卡尔顿 > 附身中的 > 最近的。 */
+    public static CarltonEntity resolveFocus(ServerPlayer player) {
+        MorpheusSelectComponent sel = MorpheusComponents.getSelect(player);
+        if (sel != null && sel.getCarlton().isPresent()) {
+            CarltonEntity picked = byId(player.level(), sel.getCarlton().get());
+            if (picked != null) {
+                return picked;
+            }
+        }
+        CarltonEntity hold = StaffHandler.possessedOf(player);
+        if (hold != null) {
+            return hold;
+        }
+        return nearest(player, SELECT_RANGE);
+    }
+
+    private static Vec3 around(ServerPlayer player, CarltonEntity center) {
+        double ang = player.getRandom().nextDouble() * Math.PI * 2.0D;
+        double r = 1.0D + player.getRandom().nextDouble() * (STARS_RADIUS - 1.0D);
+        return center.position().add(Math.cos(ang) * r, 0.0D, Math.sin(ang) * r);
+    }
+
+    private static boolean consumeCarltonItem(ServerPlayer player) {
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.is(ModItems.CARLTON)) {
+                s.shrink(1);
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static void reclaim(ServerPlayer player, CarltonEntity entity) {
         entity.discard();
         ItemStack back = new ItemStack(ModItems.CARLTON);
         if (!player.getInventory().add(back)) {
             player.drop(back, false);
         }
-        Morpheus.LOGGER.info("[Carlton] reclaimed by {}", player.getName().getString());
     }
 
     /** 局初/局末清场：场上全部卡尔顿直接移除，不走掉落与死亡流程。 */

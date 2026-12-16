@@ -49,8 +49,6 @@ public final class SleepTaskWatcher {
             }
             given++;
         }
-        Morpheus.LOGGER.info("[Sleep] {} done sleep task, carlton given={}",
-                sp.getName().getString(), given);
     }
 
     public static void clearAll() {

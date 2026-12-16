@@ -49,6 +49,10 @@ public final class PlayerDeathWatcher {
             if (other.level() != sp.level() || other.distanceToSqr(sp) > maxSqr) {
                 continue;
             }
+            // 圆舞曲期间卡尔顿击杀已在 onHitPlayer 里原地接替一只，这里不再补第二只
+            if (WaltzHandler.isWaltzing(other) && Morpheus.id("carlton_dash").equals(reason)) {
+                continue;
+            }
             if (!CarltonHandler.canSummon(other)) {
                 continue;
             }
@@ -56,8 +60,6 @@ public final class PlayerDeathWatcher {
                 given++;
             }
         }
-        Morpheus.LOGGER.info("[Death] {} died at {}, carlton given={}",
-                sp.getName().getString(), sp.position(), given);
     }
 
     public static void clearAll() {

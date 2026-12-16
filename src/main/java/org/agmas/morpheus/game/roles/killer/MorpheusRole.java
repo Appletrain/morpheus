@@ -5,7 +5,9 @@ import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import org.agmas.morpheus.Morpheus;
+import org.agmas.morpheus.init.ModItems;
 import org.agmas.morpheus.shop.MorpheusShopHandler;
 
 import java.awt.Color;
@@ -39,6 +41,12 @@ public class MorpheusRole extends NormalRole {
                 .setDefaultMax(1)
                 .setDefaultEnableChance(10000)
                 .setCanSeeCoin(true);
+    }
+
+    /** 开局自带法杖：未进 RoleInitialItems 静态表，走默认物品路径发放。 */
+    @Override
+    public List<ItemStack> getDefaultItems() {
+        return List.of(new ItemStack(ModItems.STAFF));
     }
 
     @Override

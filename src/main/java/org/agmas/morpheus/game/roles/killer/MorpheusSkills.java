@@ -13,12 +13,13 @@ public final class MorpheusSkills {
     }
 
     public static void init() {
+        // RoleSkill.register 是 UNIFIED_SKILLS.put 整份覆盖，只留闹钟静悄悄一条。
+        // 美梦无尽时不走技能栏，靠背包屏的玩家列表触发。
         RoleSkill.register(MorpheusRole.MORPHEUS,
                 RoleSkill.skill(Morpheus.id("silent_clock"), "skill.morpheus.silent_clock",
                                 ctx -> MorpheusClockHandler.activate(ctx.player()))
                         .cooldownSeconds(SILENT_CLOCK_COOLDOWN_SECONDS)
                         .noAnnouncement()
-                        .showOnHud(true)
                         .build());
         Morpheus.LOGGER.info("Morpheus skills registered");
     }

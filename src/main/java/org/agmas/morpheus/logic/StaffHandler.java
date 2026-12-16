@@ -6,6 +6,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.morpheus.Morpheus;
+import org.agmas.morpheus.cca.MorpheusComponents;
+import org.agmas.morpheus.cca.MorpheusSelectComponent;
 import org.agmas.morpheus.content.entity.CarltonEntity;
 import org.agmas.morpheus.net.PossessPayload;
 
@@ -67,12 +69,10 @@ public final class StaffHandler {
     /** 右键法杖。返回是否消费这次交互。 */
     public static boolean useStaff(ServerPlayer player) {
         if (!CarltonHandler.isMorpheus(player)) {
-            Morpheus.LOGGER.info("[Staff] deny: not morpheus");
             return false;
         }
         if (player.isShiftKeyDown()) {
             release(player);
-            Morpheus.LOGGER.info("[Staff] release (shift)");
             return true;
         }
         CarltonEntity current;
@@ -80,101 +80,217 @@ public final class StaffHandler {
             current = possessedOf(player);
             if (current == null) {
                 release(player);
-                Morpheus.LOGGER.info("[Staff] deny: possessed carlton gone");
                 return false;
             }
         } else {
             // 没选中的时候，右键直接控制十格内最近的那只，不切视角。
             current = CarltonHandler.nearest(player, CarltonHandler.SELECT_RANGE);
             if (current == null) {
-                Morpheus.LOGGER.info("[Staff] deny: no carlton within {} blocks", CarltonHandler.SELECT_RANGE);
                 return false;
             }
         }
         if (onCooldown(player)) {
-            Morpheus.LOGGER.info("[Staff] deny: player cooldown");
             return false;
         }
         if (!current.canDash()) {
-            Morpheus.LOGGER.info("[Staff] deny: carlton canDash=false");
             return false;
         }
         Vec3 look = player.getLookAngle();
-        if (look.x * look.x + look.z * look.z < 1.0E-4D) {
-            Morpheus.LOGGER.info("[Staff] deny: looking straight down, no flat dir");
+        if (look.lengthSqr() < 1.0E-6D) {
             return false;
         }
-        current.dash(new Vec3(look.x, 0.0D, look.z));
+        current.dash(look);
         current.setYRot(player.getYRot());
         setCooldown(player, DASH_COOLDOWN_TICKS);
         // 接 SRE/SRE 物品表：空放也进遮罩，与内部表同步
         player.getCooldowns().addCooldown(
                 org.agmas.morpheus.init.ModItems.STAFF, DASH_COOLDOWN_TICKS);
-        Morpheus.LOGGER.info("[Staff] dash look=({},{}) carltonPos={}",
-                String.format("%.2f", look.x), String.format("%.2f", look.z), current.position());
         return true;
     }
 
     public static void possess(ServerPlayer player, CarltonEntity target) {
         POSSESSED.put(player.getUUID(), target.getUUID());
+        MorpheusSelectComponent ps = MorpheusComponents.getSelect(player);
+        if (ps != null) {
+            ps.setCarlton(target.getUUID());
+        }
         ANCHOR.putIfAbsent(player.getUUID(), player.position());
         ServerPlayNetworking.send(player, new PossessPayload(target.getId()));
     }
 
     /** 左键按视线选：服务端从眼睛沿视线找，命中哪只选哪只。不判距离、不判遮挡。 */
-    public static boolean selectByLook(ServerPlayer player) {
-        if (!player.getMainHandItem().is(org.agmas.morpheus.init.ModItems.STAFF)) {
+    /**
+     * 左键按视线选。两槽并存：先算自己名下的卡尔顿，命中就写卡尔顿槽；没命中再算玩家，命中写玩家槽。
+     * 点同一个目标清那一槽（卡尔顿清槽连带退附身），点另一个目标覆盖同一槽，点空地两槽都不动。
+     * 服务端从眼睛沿视线找，不判距离、不判遮挡。选玩家无距离限制，阵营筛选也只在服务端做。
+     */
+    public static boolean selectByLook(ServerPlayer player, Vec3 eyeIn, Vec3 dirIn) {
+        // 舞曲期间主手是圆舞曲道具，不是法杖，所以补一条「正在舞曲中」；否则视角里左键全被挡在门外。
+        if (!player.getMainHandItem().is(org.agmas.morpheus.init.ModItems.STAFF)
+                && !WaltzHandler.isWaltzing(player)) {
             return false;
         }
         if (!CarltonHandler.isMorpheus(player)) {
             return false;
         }
-        net.minecraft.world.phys.Vec3 eye = player.getEyePosition(1.0F);
-        net.minecraft.world.phys.Vec3 look = player.getViewVector(1.0F);
-        net.minecraft.world.phys.Vec3 end = eye.add(look.scale(LOOK_RANGE));
+        MorpheusSelectComponent sel = MorpheusComponents.getSelect(player);
+        if (sel == null) {
+            return false;
+        }
+        // 射线起点方向由客户端给（圆舞曲视角相机飘在体外十格），只接受本体附近的范围
+        Vec3 eye = eyeIn;
+        Vec3 dir = dirIn;
+        if (dir == null || dir.lengthSqr() < 1.0E-6D
+                || eye == null || eye.distanceToSqr(player.position()) > 64.0D * 64.0D) {
+            eye = player.getEyePosition(1.0F);
+            dir = player.getViewVector(1.0F);
+        }
+        Vec3 end = eye.add(dir.normalize().scale(LOOK_RANGE));
 
-        CarltonEntity best = null;
+        CarltonEntity bestCarlton = null;
         double bestDist = LOOK_RANGE * LOOK_RANGE;
         for (CarltonEntity e : CarltonHandler.aliveOf(player.level(), player.getUUID())) {
-            java.util.Optional<net.minecraft.world.phys.Vec3> hit =
-                    e.getBoundingBox().inflate(0.3D).clip(eye, end);
+            java.util.Optional<Vec3> hit = e.getBoundingBox().inflate(0.3D).clip(eye, end);
             if (hit.isEmpty()) {
                 continue;
             }
             double d = eye.distanceToSqr(hit.get());
             if (d < bestDist) {
                 bestDist = d;
-                best = e;
+                bestCarlton = e;
             }
         }
-        if (best == null) {
-            Morpheus.LOGGER.info("[Staff] deny: nothing in sight");
+        if (bestCarlton != null) {
+            java.util.Optional<UUID> cur = sel.getCarlton();
+            if (cur.isPresent() && cur.get().equals(bestCarlton.getUUID())) {
+                sel.clearCarlton();
+                release(player);
+                return true;
+            }
+            sel.setCarlton(bestCarlton.getUUID());
+            // 舞曲期间本体被钉住、相机已交给圆舞曲覆盖，这里只记槽不进附身
+            if (!WaltzHandler.isDancing(bestCarlton)) {
+                possess(player, bestCarlton);
+            }
+            return true;
+        }
+
+        // 选玩家只在圆舞曲视角里做：常态手持法杖左键只认卡尔顿，不换目标。
+        if (!WaltzHandler.isWaltzing(player)) {
             return false;
         }
-        return select(player, best);
+        if (!(player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
+            return false;
+        }
+        Player bestPlayer = null;
+        double bestPDist = LOOK_RANGE * LOOK_RANGE;
+        for (Player p : serverLevel.getPlayers(x -> x.isAlive() && !x.isSpectator()
+                && !x.getUUID().equals(player.getUUID()))) {
+            java.util.Optional<Vec3> hit = p.getBoundingBox().inflate(0.4D).clip(eye, end);
+            if (hit.isEmpty()) {
+                continue;
+            }
+            double d = eye.distanceToSqr(hit.get());
+            if (d < bestPDist) {
+                bestPDist = d;
+                bestPlayer = p;
+            }
+        }
+        if (bestPlayer != null) {
+            java.util.Optional<UUID> cur = sel.getTarget();
+            if (cur.isPresent() && cur.get().equals(bestPlayer.getUUID())) {
+                sel.clearTarget();
+            } else {
+                sel.setTarget(bestPlayer.getUUID());
+            }
+            return true;
+        }
+        return false;
     }
 
-    /** 左键选中：只有主人能选自己名下的卡尔顿，选中即进视角。 */
-    public static boolean select(ServerPlayer player, CarltonEntity target) {
-        if (!CarltonHandler.isMorpheus(player)) {
+
+    /**
+     * 客户端算完命中的那只，这里只落槽，不再重算射线。
+     * 槽语义与 selectByLook 一致：同则清、异则覆盖、点空地客户端不发包所以两槽都不动。
+     */
+    public static boolean pickSlot(ServerPlayer player, int kind, java.util.UUID id) {
+        if (id == null || !CarltonHandler.isMorpheus(player)) {
             return false;
         }
-        if (!player.getMainHandItem().is(org.agmas.morpheus.init.ModItems.STAFF)) {
+        MorpheusSelectComponent sel = MorpheusComponents.getSelect(player);
+        if (sel == null) {
             return false;
         }
-        if (target == null || !target.isAlive()) {
-            return false;
+        if (kind == org.agmas.morpheus.net.SelectPickPayload.KIND_CARLTON) {
+            CarltonEntity picked = null;
+            for (CarltonEntity e : CarltonHandler.aliveOf(player.level(), player.getUUID())) {
+                if (e.getUUID().equals(id)) {
+                    picked = e;
+                    break;
+                }
+            }
+            if (picked == null) {
+                return false;
+            }
+            java.util.Optional<java.util.UUID> cur = sel.getCarlton();
+            if (cur.isPresent() && cur.get().equals(id)) {
+                sel.clearCarlton();
+                release(player);
+                return true;
+            }
+            sel.setCarlton(id);
+            // 舞曲期间只记槽；常态才进附身
+            if (!WaltzHandler.isDancing(picked)) {
+                possess(player, picked);
+            }
+            return true;
         }
-        if (!player.getUUID().equals(target.getOwner())) {
-            return false;
+        if (kind == org.agmas.morpheus.net.SelectPickPayload.KIND_TARGET) {
+            if (!(player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
+                return false;
+            }
+            net.minecraft.world.entity.player.Player other = serverLevel.getPlayerByUUID(id);
+            if (other == null || !other.isAlive() || other.isSpectator()
+                    || other.getUUID().equals(player.getUUID())) {
+                return false;
+            }
+            java.util.Optional<java.util.UUID> cur = sel.getTarget();
+            if (cur.isPresent() && cur.get().equals(id)) {
+                sel.clearTarget();
+            } else {
+                sel.setTarget(id);
+            }
+            return true;
         }
-        possess(player, target);
-        Morpheus.LOGGER.info("[Staff] select carlton={} eye={}", target.getId(), target.getEyePosition());
-        return true;
+        return false;
+    }
+
+    /**
+     * 圆舞曲里那只被消耗、原地生了接替，附身表与选中槽还记着旧 UUID。
+     * 只在本就有这只时才跟着换：不替玩家补一个他没选的槽。
+     * 同批换掉，就不会有「记着的那只不在了」的中间态，也就不会走 release 清相机。
+     */
+    public static void rebindPossession(ServerPlayer player, java.util.UUID oldId, CarltonEntity born) {
+        if (oldId == null || born == null) {
+            return;
+        }
+        java.util.UUID cur = POSSESSED.get(player.getUUID());
+        if (cur != null && cur.equals(oldId)) {
+            POSSESSED.put(player.getUUID(), born.getUUID());
+            ServerPlayNetworking.send(player, new PossessPayload(born.getId()));
+        }
+        MorpheusSelectComponent sel = MorpheusComponents.getSelect(player);
+        if (sel != null && sel.getCarlton().isPresent() && sel.getCarlton().get().equals(oldId)) {
+            sel.setCarlton(born.getUUID());
+        }
     }
 
     public static void release(ServerPlayer player) {
         ANCHOR.remove(player.getUUID());
+        MorpheusSelectComponent rs = MorpheusComponents.getSelect(player);
+        if (rs != null) {
+            rs.clearCarlton();
+        }
         if (POSSESSED.remove(player.getUUID()) != null) {
             ServerPlayNetworking.send(player, new PossessPayload(0));
         }

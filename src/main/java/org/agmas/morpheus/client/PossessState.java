@@ -39,7 +39,9 @@ public final class PossessState {
             anchor = null;
         }
         entityId = id;
-        if (id == 0) {
+        // 接替时服务端会先发 0 再发新 id。SRE 只有一个相机 override 槽，
+        // 圆舞曲正接管时清一下等于把它的槽也抹掉，下一帧再设回去就空了一帧，看着就是镜头跳。
+        if (id == 0 && !WaltzCameraState.isActive()) {
             AdvancedCameraDirector.clearFixedOverride();
         }
     }
@@ -47,7 +49,10 @@ public final class PossessState {
     public static void clear() {
         entityId = 0;
         anchor = null;
-        AdvancedCameraDirector.clearFixedOverride();
+        // 同上：让出相机的那一方不该替圆舞曲清槽。
+        if (!WaltzCameraState.isActive()) {
+            AdvancedCameraDirector.clearFixedOverride();
+        }
     }
 
     public static void tick(Minecraft mc) {
@@ -56,6 +61,11 @@ public final class PossessState {
         }
         if (mc.player == null || mc.level == null) {
             clear();
+            return;
+        }
+        // 圆舞曲视角开着时相机归它管：两处都往同一个 camera override 写，会每帧互相抢。
+        // 这里只让出相机，附身关系保持——舞曲结束回来还是这只卡尔顿的视角。
+        if (WaltzCameraState.isActive()) {
             return;
         }
         Entity target = mc.level.getEntity(entityId);

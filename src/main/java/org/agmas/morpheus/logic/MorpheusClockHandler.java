@@ -3,9 +3,11 @@ package org.agmas.morpheus.logic;
 import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.morpheus.Morpheus;
 import org.agmas.morpheus.content.entity.CarltonEntity;
+import net.minecraft.world.phys.BlockHitResult;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -14,8 +16,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 闹钟静悄悄：挑一只卡尔顿当锚 a，a 与 a 半径 5 内的其它卡尔顿进入隐身。
- * 非杀手玩家踏进 a 半径 3 时触发：a 半径 5 内每个隐身卡尔顿各对半径 5 内的玩家扣 20 理智（可叠加），
+ * 闹钟静悄悄：在准心 6 格处凭空生成一只卡尔顿当锚，锚与锚半径 5 内的其它卡尔顿进入隐身。
+ * 非杀手玩家踏进锚半径 3 时触发：锚半径 5 内每个隐身卡尔顿各对自己半径 5 内的玩家扣 20 理智（可叠加），
  * 随后全部卡尔顿收回，进入 60 秒冷却。
  */
 public final class MorpheusClockHandler {
@@ -51,34 +53,52 @@ public final class MorpheusClockHandler {
         if (onCooldown(owner) || isActive(owner)) {
             return false;
         }
-        CarltonEntity anchor = CarltonHandler.nearest(owner, CarltonHandler.SELECT_RANGE);
+        if (!CarltonHandler.canSummon(owner)) {
+            return false;
+        }
+        BlockHitResult hit = (BlockHitResult) owner.pick(CarltonHandler.PLACE_RANGE, 0.0F, false);
+        if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
+            return false;
+        }
+        CarltonEntity anchor = CarltonHandler.summonAt(owner.level(), owner, hit.getLocation());
         if (anchor == null) {
             return false;
         }
         ANCHOR.put(owner.getUUID(), anchor.getUUID());
-        List<CarltonEntity> around = new ArrayList<>();
-        around.add(anchor);
+        anchor.setHidden(true);
         for (CarltonEntity e : CarltonHandler.aliveOf(owner.level(), owner.getUUID())) {
             if (!e.getUUID().equals(anchor.getUUID()) && e.distanceTo(anchor) <= HIDE_RADIUS) {
-                around.add(e);
+                e.setHidden(true);
             }
-        }
-        for (CarltonEntity e : around) {
-            e.setHidden(true);
         }
         return true;
     }
 
-    /** 每 tick：查有没有非杀手玩家踏进锚点半径 3。 */
+    /** 每 tick：维持隐身范围同步，并查有没有非杀手玩家踏进锚点半径 3。 */
     public static void tick(Player owner) {
         UUID anchorId = ANCHOR.get(owner.getUUID());
         if (anchorId == null) {
             return;
         }
-        CarltonEntity anchor = CarltonHandler.byId(owner.level(), anchorId);
+        CarltonEntity anchor = null;
+        java.util.List<CarltonEntity> all = CarltonHandler.aliveOf(owner.level(), owner.getUUID());
+        for (CarltonEntity e : all) {
+            if (anchorId.equals(e.getUUID())) {
+                anchor = e;
+                break;
+            }
+        }
         if (anchor == null || !anchor.isAlive()) {
             cancel(owner);
             return;
+        }
+        // 每 tick 同步：锚自己常隐，锚半径 5 内的其它卡尔顿隐，出圈的恢复
+        for (CarltonEntity e : all) {
+            if (e == anchor) {
+                e.setHidden(true);
+            } else {
+                e.setHidden(e.distanceTo(anchor) <= HIDE_RADIUS);
+            }
         }
         List<Player> intruders = owner.level().getEntitiesOfClass(Player.class,
                 anchor.getBoundingBox().inflate(TRIGGER_RADIUS),
@@ -106,6 +126,7 @@ public final class MorpheusClockHandler {
         for (CarltonEntity e : hidden) {
             Vec3 pos = e.position();
             for (Player p : serverLevel.getPlayers(p -> p.isAlive() && !p.isSpectator()
+                    && !isKillerSide(p)
                     && p.distanceToSqr(pos) <= HIDE_RADIUS * HIDE_RADIUS)) {
                 SREPlayerMoodComponent mood = SREPlayerMoodComponent.KEY.get(p);
                 if (mood != null) {
@@ -113,8 +134,16 @@ public final class MorpheusClockHandler {
                 }
             }
         }
-        for (CarltonEntity e : CarltonHandler.aliveOf(owner.level(), owner.getUUID())) {
-            e.discard();
+        serverLevel.playSound(null, anchor.blockPosition(),
+                org.agmas.morpheus.init.ModSounds.SILENT_CLOCK,
+                net.minecraft.sounds.SoundSource.AMBIENT, 1.6F, 1.0F);
+        for (CarltonEntity e : hidden) {
+            // 收回而不是凭空消失：手上那只退回背包，塞不下就丢脚下
+            if (owner instanceof ServerPlayer sp) {
+                CarltonHandler.reclaim(sp, e);
+            } else {
+                e.discard();
+            }
         }
         ANCHOR.remove(owner.getUUID());
         COOLDOWN.put(owner.getUUID(), owner.level().getGameTime() + COOLDOWN_TICKS);

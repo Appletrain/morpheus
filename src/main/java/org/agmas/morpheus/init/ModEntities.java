@@ -18,7 +18,7 @@ public class ModEntities {
             FabricEntityTypeBuilder.<CarltonEntity>create(MobCategory.MISC, CarltonEntity::new)
                     .dimensions(EntityDimensions.fixed(0.6F, 1.2F))
                     .trackRangeBlocks(64)
-                    .trackedUpdateRate(5)
+                    .trackedUpdateRate(1)
                     .build());
 
     public static void init() {

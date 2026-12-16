@@ -7,9 +7,15 @@
   ],
   "client": [
     "client.MouseScrollMixin",
+    "client.MousePressMixin",
     "client.AttackSelectMixin",
     "client.InputLockMixin",
-    "client.MorpheusFovInvoker"
+    "client.MorpheusFovInvoker",
+    "client.DreamScreenMixin",
+    "client.LimitedScreenInvoker",
+    "client.StoreCooldownMixin",
+    "client.ItemCooldownsMixin",
+    "client.CooldownInstanceAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

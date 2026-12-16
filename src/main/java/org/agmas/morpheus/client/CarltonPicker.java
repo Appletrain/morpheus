@@ -1,9 +1,7 @@
 package org.agmas.morpheus.client;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import org.agmas.morpheus.init.ModItems;
-import org.agmas.morpheus.net.SelectKeyPayload;
 
 /**
  * 手持法杖左键：只向服务端报一次「我要选」。
@@ -32,7 +30,7 @@ public final class CarltonPicker {
         if (!mc.player.getMainHandItem().is(ModItems.STAFF)) {
             return;
         }
-        ClientPlayNetworking.send(new SelectKeyPayload());
+        LocalPick.selectAt(mc.mouseHandler.xpos(), mc.mouseHandler.ypos());
         suppress = true;
     }
 

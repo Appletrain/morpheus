@@ -1,0 +1,35 @@
+{
+  "waltz_music": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "morpheus:waltz_music",
+        "stream": true
+      }
+    ]
+  },
+  "carlton_dash": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "morpheus:carlton_dash"
+      }
+    ]
+  },
+  "carlton_vanish": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "morpheus:carlton_vanish"
+      }
+    ]
+  },
+  "silent_clock": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "morpheus:silent_clock"
+      }
+    ]
+  }
+}

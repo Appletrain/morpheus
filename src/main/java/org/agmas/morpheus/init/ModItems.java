@@ -6,14 +6,12 @@ import net.minecraft.world.item.Item;
 import org.agmas.morpheus.Morpheus;
 import org.agmas.morpheus.content.item.CarltonItem;
 import org.agmas.morpheus.content.item.MorpheusStaffItem;
-import org.agmas.morpheus.content.item.StarsItem;
-import org.agmas.morpheus.content.item.WaltzItem;
 
 public class ModItems {
     public static final MorpheusStaffItem STAFF = new MorpheusStaffItem(new Item.Properties().stacksTo(1));
     public static final CarltonItem CARLTON = new CarltonItem(new Item.Properties());
-    public static final StarsItem STARS = new StarsItem(new Item.Properties().stacksTo(1));
-    public static final WaltzItem WALTZ = new WaltzItem(new Item.Properties().stacksTo(1));
+    public static final Item STARS = new Item(new Item.Properties().stacksTo(1));
+    public static final Item WALTZ = new Item(new Item.Properties().stacksTo(1));
 
     public static void init() {
         Registry.register(BuiltInRegistries.ITEM, Morpheus.id("morpheus_staff"), STAFF);

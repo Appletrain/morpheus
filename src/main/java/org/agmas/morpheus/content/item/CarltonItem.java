@@ -24,21 +24,16 @@ public class CarltonItem extends Item {
             return InteractionResultHolder.success(stack);
         }
         if (!CarltonHandler.canSummon(player)) {
-            Morpheus.LOGGER.info("[Carlton] denied isMorpheus={} alive={}",
-                    CarltonHandler.isMorpheus(player),
-                    CarltonHandler.aliveOf(level, player.getUUID()).size());
             return InteractionResultHolder.fail(stack);
         }
         BlockHitResult hit = (BlockHitResult) player.pick(CarltonHandler.PLACE_RANGE, 0.0F, false);
         if (hit.getType() != HitResult.Type.BLOCK) {
-            Morpheus.LOGGER.info("[Carlton] no block hit type={}", hit.getType());
             return InteractionResultHolder.fail(stack);
         }
         CarltonHandler.summonAt(level, player, hit.getLocation());
         if (!player.getAbilities().instabuild) {
             stack.shrink(1);
         }
-        Morpheus.LOGGER.info("[Carlton] summoned at {}", hit.getLocation());
         return InteractionResultHolder.success(stack);
     }
 }

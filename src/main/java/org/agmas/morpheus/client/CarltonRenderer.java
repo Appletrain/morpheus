@@ -53,7 +53,6 @@ public class CarltonRenderer extends EntityRenderer<CarltonEntity> {
                        MultiBufferSource bufferSource, int packedLight) {
         if (!LOGGED) {
             LOGGED = true;
-            Morpheus.LOGGER.info("[Carlton] render first call hidden={}", entity.isHidden());
         }
         poseStack.pushPose();
         poseStack.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());

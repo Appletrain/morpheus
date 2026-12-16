@@ -13,6 +13,9 @@
     "morpheus.mixins.json"
   ],
   "entrypoints": {
+    "cardinal-components": [
+      "org.agmas.morpheus.cca.MorpheusComponents"
+    ],
     "main": [
       "org.agmas.morpheus.Morpheus"
     ],
@@ -29,5 +32,11 @@
     "cardinal-components-base": ">=6.0.0",
     "cardinal-components-entity": ">=6.0.0",
     "geckolib": ">=4.9.2"
+  },
+  "custom": {
+    "cardinal-components": [
+      "morpheus:select",
+      "morpheus:waltz"
+    ]
   }
 }
