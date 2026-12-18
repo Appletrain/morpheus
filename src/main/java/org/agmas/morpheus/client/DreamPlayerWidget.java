@@ -1,6 +1,7 @@
 
 package org.agmas.morpheus.client;
 
+import io.wifi.starrailexpress.contract.client.PlayerSeat;
 import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -23,7 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** 美梦无尽时的选人按钮。形态照搬 SwapperPlayerWidget：16x16、槽位底图 30x30、压暗加秒数。 */
-public class DreamPlayerWidget extends Button {
+public class DreamPlayerWidget extends Button implements PlayerSeat {
 
     private final PlayerInfo disguiseTarget;
     private Component displayText = Component.empty();
@@ -126,4 +127,7 @@ public class DreamPlayerWidget extends Button {
     @Override
     public void renderString(GuiGraphics context, Font textRenderer, int color) {
     }
+
+    @Override public PlayerInfo seatInfo() { return disguiseTarget; }
+    @Override public Component seatLabel() { return displayText; }
 }
