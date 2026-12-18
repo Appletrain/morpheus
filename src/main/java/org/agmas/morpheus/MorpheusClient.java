@@ -1,5 +1,12 @@
 package org.agmas.morpheus;
 
+import com.habitrain.core.api.client.input.ClientInputLockApi;
+import com.habitrain.core.api.role.v2.client.RoleInventoryPanelSpec;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.GameType;
+import org.agmas.morpheus.game.roles.killer.MorpheusRole;
+import org.agmas.morpheus.client.DreamPlayerWidget;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -21,7 +28,47 @@ public class MorpheusClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
+                level.isClientSide() && (player.getMainHandItem().is(org.agmas.morpheus.init.ModItems.STAFF)
+                        || CarltonPicker.consumeSuppress()) ? net.minecraft.world.InteractionResult.FAIL
+                        : net.minecraft.world.InteractionResult.PASS);
+        RoleInventoryPanelSpec.Registry.register(new RoleInventoryPanelSpec.PlayerAvatarGridSpec(
+                Morpheus.id("dream"), 100, Component.translatable("announcement.star.role.morpheus"),
+                player -> SREGameWorldComponent.KEY.get(player.level()).isRole(player, MorpheusRole.MORPHEUS),
+                (player, id, alive) -> {
+                    var info = player.connection.getPlayerInfo(id);
+                    return !player.getUUID().equals(id) && info != null && info.getGameMode() == GameType.ADVENTURE;
+                }, RoleInventoryPanelSpec.AvatarBadgeRenderer.NONE, (player, id) -> {}),
+                (screen, x, y, info) -> new DreamPlayerWidget(x, y, info));
+        io.wifi.starrailexpress.client.gui.screen.ingame.LimitedInventoryScreen.registerPanelAdapter(
+                screen -> new org.agmas.morpheus.client.StoreCooldownOverlay());
         EntityRendererRegistry.register(ModEntities.CARLTON, CarltonRenderer::new);
+        ClientInputLockApi.registerInputLock(Morpheus.id("possession"), player ->
+                PossessState.isActive() || WaltzCameraState.isActive()
+                        ? ClientInputLockApi.LOCK_MOVEMENT | ClientInputLockApi.LOCK_JUMP : 0);
+        ClientInputLockApi.SCROLL.register((player, x, y) -> {
+            if (!WaltzCameraState.isActive()) return false;
+            WaltzCameraState.onScroll(y);
+            return true;
+        });
+        ClientInputLockApi.MOUSE_BUTTON.register((player, button, action, modifiers) -> {
+            if (!WaltzCameraState.isActive()) return false;
+            if (button == 0) {
+                WaltzCameraState.setDragging(action == 1);
+                if (action == 1) {
+                    var mouse = net.minecraft.client.Minecraft.getInstance().mouseHandler;
+                    org.agmas.morpheus.client.LocalPick.selectAt(mouse.xpos(), mouse.ypos());
+                }
+                return true;
+            }
+            if (button != 1) return false;
+            if (action == 1) ClientPlayNetworking.send(new org.agmas.morpheus.net.WaltzDashKeyPayload(
+                    WaltzCameraState.getYaw(), WaltzCameraState.getPitch()));
+            return true;
+        });
+        ClientTickEvents.START_CLIENT_TICK.register(client -> {
+            if (client.screen != null && WaltzCameraState.isActive()) WaltzCameraState.setDragging(false);
+        });
 
         org.agmas.morpheus.client.WaltzMusic.init();
 

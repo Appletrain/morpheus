@@ -2,7 +2,6 @@ package org.agmas.morpheus.game.roles.killer;
 
 import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.api.SRERole;
-import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -26,7 +25,7 @@ public class MorpheusRole extends NormalRole {
     }
 
     static {
-        MORPHEUS = TMMRoles.registerRole(new MorpheusRole(
+        MORPHEUS = new MorpheusRole(
                 MORPHEUS_ID,
                 MORPHEUS_COLOR,
                 false,
@@ -34,7 +33,7 @@ public class MorpheusRole extends NormalRole {
                 SRERole.MoodType.FAKE,
                 Integer.MAX_VALUE,
                 true
-        ))
+        )
                 .setOccupiedRoleCount(1)
                 .setCanBeRandomedByOtherRoles(false)
                 .setCanSetSpawnInfoInConfig(false)

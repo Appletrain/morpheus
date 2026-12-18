@@ -39,6 +39,9 @@ public class Morpheus implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        io.wifi.starrailexpress.contract.economy.QuestEvents.TASK_FULFILLED.register((player, task) -> {
+            if ("SLEEP".equals(task)) org.agmas.morpheus.logic.SleepTaskWatcher.onSleepTaskCompleted(player);
+        });
         LOGGER.info("Loading Morpheus...");
 
         PayloadTypeRegistry.playS2C().register(PossessPayload.TYPE, PossessPayload.CODEC);

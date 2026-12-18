@@ -1,7 +1,6 @@
 # gradle
 .gradle/
 build/
-!gradle/wrapper/gradle-wrapper.jar
 
 # loom
 run/
@@ -26,3 +25,4 @@ _tools/
 # my backups
 *.bak
 *.bak-*
+!gradle/wrapper/gradle-wrapper.jar

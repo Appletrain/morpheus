@@ -9,10 +9,9 @@
   ],
   "license": "GPL-3.0",
   "environment": "*",
-  "mixins": [
-    "morpheus.mixins.json"
-  ],
+  "accessWidener": "morpheus.accesswidener",
   "entrypoints": {
+    "habitrain:role_extensions": ["org.agmas.morpheus.RoleProvider"],
     "cardinal-components": [
       "org.agmas.morpheus.cca.MorpheusComponents"
     ],
@@ -24,11 +23,12 @@
     ]
   },
   "depends": {
-    "fabricloader": ">=0.18.0",
+    "habitrain_core": ">=2.2.0",
+    "fabricloader": ">=${loader_version}",
     "minecraft": "~1.21.1",
     "java": ">=21",
     "fabric-api": "*",
-    "starrailexpress": ">=4.0.0",
+    "starrailexpress": ">=${sre_version}",
     "cardinal-components-base": ">=6.0.0",
     "cardinal-components-entity": ">=6.0.0",
     "geckolib": ">=4.9.2"

@@ -9,7 +9,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.morpheus.content.entity.CarltonEntity;
-import org.agmas.morpheus.mixin.client.MorpheusFovInvoker;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -163,7 +162,7 @@ public final class CarltonMarkHud {
         Vec3 eye = cam.getPosition();
         Vector3f v = new Vector3f((float) (x - eye.x), (float) (y - eye.y), (float) (z - eye.z));
         cam.rotation().conjugate(new Quaternionf()).transform(v);
-        double fov = ((MorpheusFovInvoker) mc.gameRenderer).morpheus$fov(cam, partialTick, true);
+        double fov = mc.gameRenderer.getFov(cam, partialTick, true);
         Matrix4f proj = mc.gameRenderer.getProjectionMatrix(fov);
         Vector4f clip = new Vector4f(v.x, v.y, v.z, 1.0F).mul(proj);
         if (clip.w <= 0.0F) {
