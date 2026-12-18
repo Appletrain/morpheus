@@ -1,7 +1,7 @@
 package org.agmas.morpheus.client;
 
 import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
-import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -18,7 +18,7 @@ public final class MorpheusHud {
     public static void register() {
         RoleHudRenderCallback.EVENT.register(MorpheusRole.MORPHEUS_ID, (context, deltaTracker) -> {
             Minecraft client = Minecraft.getInstance();
-            if (client.player == null || SREClient.isPlayerSpectator()) {
+            if (client.player == null || RoleClient.isPlayerSpectator()) {
                 return;
             }
             SREAbilityPlayerComponent ability = SREAbilityPlayerComponent.KEY.get(client.player);

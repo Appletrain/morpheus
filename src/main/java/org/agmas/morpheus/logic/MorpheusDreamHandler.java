@@ -3,7 +3,7 @@ package org.agmas.morpheus.logic;
 import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
 import io.wifi.starrailexpress.cca.SREPlayerTaskComponent;
 import io.wifi.starrailexpress.game.GameConstants;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -47,7 +47,7 @@ public final class MorpheusDreamHandler {
         if (target == null || target == owner || target.level() != level || target.isSpectator()) {
             return false;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(target)) {
+        if (!PlayerParticipation.isActive(target)) {
             return false;
         }
         if (blocked(owner)) {
