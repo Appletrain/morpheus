@@ -1,0 +1,41 @@
+{
+  "faction": "starrailexpress:killer",
+  "spawn": {
+    "max_count": 1
+  },
+  "skills": [
+    {
+      "slot": "primary_g",
+      "handler": "morpheus:silent_clock",
+      "cooldown_ticks": 1200,
+      "initial_charges": -1,
+      "show_on_hud": false
+    }
+  ],
+  "components": {
+    "starrailexpress:shop_catalog": {
+      "entries": [
+        {
+          "item": "morpheus:morpheus_staff",
+          "cost": 100
+        },
+        {
+          "item": "morpheus:carlton",
+          "cost": 90
+        },
+        {
+          "item": "morpheus:stars",
+          "cost": 5
+        },
+        {
+          "item": "morpheus:waltz",
+          "cost": 300
+        },
+        {
+          "item": "trainmurdermystery:crowbar",
+          "cost": 35
+        }
+      ]
+    }
+  }
+}

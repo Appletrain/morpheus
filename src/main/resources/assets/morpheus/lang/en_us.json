@@ -20,5 +20,7 @@
   "shop.morpheus.stars.fail": "No Carlton available",
   "shop.morpheus.waltz.fail": "No Carlton to dance with",
   "skill.morpheus.dream": "Endless Sweet Dream",
-  "skill.morpheus.silent_clock": "Silent Alarm"
+  "skill.morpheus.silent_clock": "Silent Alarm",
+  "announcement.sre.role.morpheus.morpheus": "Morpheus",
+  "role.morpheus.morpheus.name": "Morpheus"
 }

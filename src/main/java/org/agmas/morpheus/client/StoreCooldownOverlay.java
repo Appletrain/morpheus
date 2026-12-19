@@ -1,5 +1,6 @@
 package org.agmas.morpheus.client;
 
+import io.wifi.starrailexpress.contract.combat.ItemCooldownModifierApi;
 import io.wifi.starrailexpress.client.gui.screen.ingame.LimitedInventoryScreen;
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.minecraft.client.Minecraft;
@@ -7,7 +8,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
 
 /** Display the vanilla item cooldown independently of the shop's purchase timer. */
@@ -24,13 +24,7 @@ public final class StoreCooldownOverlay implements LimitedInventoryScreen.PanelA
             return;
         }
         Item item = stack.getItem();
-        ItemCooldowns cds = player.getCooldowns();
-        if (!cds.isOnCooldown(item)) {
-            return;
-        }
-        var cooldown = cds.cooldowns.get(item);
-        if (cooldown == null) return;
-        int ticks = cooldown.endTime - cds.tickCount;
+        int ticks = ItemCooldownModifierApi.remainingTicks(player, item);
         if (ticks <= 0) {
             return;
         }

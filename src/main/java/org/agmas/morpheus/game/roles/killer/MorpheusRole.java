@@ -52,8 +52,4 @@ public class MorpheusRole extends NormalRole {
     public List<ShopEntry> getShopEntries() {
         return MorpheusShopHandler.getEntries();
     }
-
-    public static void init() {
-        Morpheus.LOGGER.info("Registered role: MORPHEUS={}", MORPHEUS_ID);
-    }
 }

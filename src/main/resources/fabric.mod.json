@@ -11,14 +11,14 @@
   "environment": "*",
   "accessWidener": "morpheus.accesswidener",
   "entrypoints": {
-    "habitrain:role_extensions": ["org.agmas.morpheus.RoleProvider"],
+    "sre:role_bootstrap": ["org.agmas.morpheus.RoleProvider"],
     "cardinal-components": [
       "org.agmas.morpheus.cca.MorpheusComponents"
     ],
     "main": [
       "org.agmas.morpheus.Morpheus"
     ],
-    "client": [
+    "sre:role_client_bootstrap": [
       "org.agmas.morpheus.MorpheusClient"
     ]
   },

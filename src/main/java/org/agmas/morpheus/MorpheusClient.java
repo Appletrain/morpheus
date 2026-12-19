@@ -1,13 +1,13 @@
 package org.agmas.morpheus;
 
 import com.habitrain.core.api.client.input.ClientInputLockApi;
-import com.habitrain.core.api.role.v2.client.RoleInventoryPanelSpec;
+import com.habitrain.core.api.role.v3.client.RoleInventoryPanelSpec;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.GameType;
 import org.agmas.morpheus.game.roles.killer.MorpheusRole;
 import org.agmas.morpheus.client.DreamPlayerWidget;
-import net.fabricmc.api.ClientModInitializer;
+import io.wifi.starrailexpress.api.registry.RoleClientBootstrap;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -24,7 +24,7 @@ import org.agmas.morpheus.net.PossessPayload;
 import org.agmas.morpheus.net.WaltzCamPayload;
 
 @Environment(EnvType.CLIENT)
-public class MorpheusClient implements ClientModInitializer {
+public class MorpheusClient implements RoleClientBootstrap.Initializer {
 
     @Override
     public void onInitializeClient() {

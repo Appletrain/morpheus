@@ -20,5 +20,7 @@
   "shop.morpheus.stars.fail": "场上没有可用的卡尔顿",
   "shop.morpheus.waltz.fail": "场上没有可跳的卡尔顿",
   "skill.morpheus.dream": "美梦无尽时",
-  "skill.morpheus.silent_clock": "闹钟静悄悄"
+  "skill.morpheus.silent_clock": "闹钟静悄悄",
+  "announcement.sre.role.morpheus.morpheus": "莫菲丝",
+  "role.morpheus.morpheus.name": "莫菲丝"
 }

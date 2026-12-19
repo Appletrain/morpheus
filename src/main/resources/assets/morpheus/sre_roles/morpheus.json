@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "primary_color": "#784696"
+  },
+  "localization": {
+    "name_key": "role.morpheus.morpheus.name",
+    "intro_key": "role.morpheus.morpheus.intro",
+    "announcement_key": "announcement.sre.role.morpheus.morpheus"
+  }
+}
