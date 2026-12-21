@@ -39,6 +39,11 @@ public final class PlayerDeathWatcher {
         }
         LAST_DEATH.put(sp.getUUID(), now);
 
+        // 卡尔顿冲死的：接替发生在 CarltonEntity.onHitPlayer 里（先撤自己再原地生成），
+        // 这里再补一只就是多生一只，直接让路。
+        if (reason != null && "carlton_dash".equals(reason.getPath())) {
+            return;
+        }
         double maxSqr = REWARD_RANGE * REWARD_RANGE;
         for (ServerPlayer other : sp.server.getPlayerList().getPlayers()) {
             if (!CarltonHandler.isMorpheus(other)) {

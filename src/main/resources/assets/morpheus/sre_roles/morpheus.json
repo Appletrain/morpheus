@@ -4,7 +4,7 @@
   },
   "localization": {
     "name_key": "role.morpheus.morpheus.name",
-    "intro_key": "role.morpheus.morpheus.intro",
+    "intro_key": "info.screen.roleid.morpheus",
     "announcement_key": "announcement.sre.role.morpheus.morpheus"
   }
 }

@@ -3,6 +3,7 @@ package org.agmas.morpheus.client;
 import net.exmo.sre.camera.client.AdvancedCameraDirector;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.platform.InputConstants;
 import org.lwjgl.glfw.GLFW;
@@ -19,11 +20,15 @@ public final class WaltzCameraState {
     private static final double MOVE_SPEED = 0.4D;
     private static final double SCROLL_SPEED = 1.2D;
     private static final double CAM_DISTANCE = 10.0D;
+    /** 缓冲带：滚轮在这段距离内只改相机离锚点多远，到边后再滚才挪锚点。 */
+    private static final double MIN_CAM_DISTANCE = 5.0D;
+    private static final double MAX_CAM_DISTANCE = 10.0D;
     private static final float START_PITCH = 90.0F;
     private static final float SENSITIVITY = 0.18F;
     private static final double PAD = 12.0D;
 
     private static Vec3 anchor = null;
+    private static double camDistance = CAM_DISTANCE;
     private static float camYaw = 0.0F;
     private static float camPitch = START_PITCH;
     private static double lastMouseX = 0.0D;
@@ -54,6 +59,7 @@ public final class WaltzCameraState {
             return;
         }
         anchor = pos;
+        camDistance = CAM_DISTANCE;
         Minecraft mc = Minecraft.getInstance();
         camYaw = wrapDegrees(mc.player != null ? mc.player.getYRot() : 0.0F);
         camPitch = START_PITCH;
@@ -96,7 +102,23 @@ public final class WaltzCameraState {
         Vec3 look = new Vec3(-Math.sin(yawRad) * Math.cos(pitchRad),
                 -Math.sin(pitchRad),
                 Math.cos(yawRad) * Math.cos(pitchRad));
-        anchor = anchor.add(look.scale(delta * SCROLL_SPEED));
+        // 滚轮正向往前：先在 5~10 格缓冲带里把相机推近锚点，到边后多出来的量才用来挪锚点
+        double want = camDistance - delta * SCROLL_SPEED;
+        if (want < MIN_CAM_DISTANCE) {
+            camDistance = MIN_CAM_DISTANCE;
+            anchor = anchor.add(look.scale(MIN_CAM_DISTANCE - want));
+        } else if (want > MAX_CAM_DISTANCE) {
+            camDistance = MAX_CAM_DISTANCE;
+            anchor = anchor.subtract(look.scale(want - MAX_CAM_DISTANCE));
+        } else {
+            camDistance = want;
+        }
+    }
+
+    /** 读裸键：绕开 KeyMapping.isDown，特殊视角下不吃自己注册的输入锁，同时保留改键设置。 */
+    private static boolean rawDown(Minecraft mc, KeyMapping key) {
+        InputConstants.Key bound = InputConstants.getKey(key.saveString());
+        return InputConstants.isKeyDown(mc.getWindow().getWindow(), bound.getValue());
     }
 
     private static void moveAnchor(Minecraft mc) {
@@ -116,21 +138,21 @@ public final class WaltzCameraState {
         double x = 0.0D;
         double y = 0.0D;
         double z = 0.0D;
-        if (mc.options.keyUp.isDown()) {
+        if (rawDown(mc, mc.options.keyUp)) {
             x += up.x;
             y += up.y;
             z += up.z;
         }
-        if (mc.options.keyDown.isDown()) {
+        if (rawDown(mc, mc.options.keyDown)) {
             x -= up.x;
             y -= up.y;
             z -= up.z;
         }
-        if (mc.options.keyRight.isDown()) {
+        if (rawDown(mc, mc.options.keyRight)) {
             x += right.x;
             z += right.z;
         }
-        if (mc.options.keyLeft.isDown()) {
+        if (rawDown(mc, mc.options.keyLeft)) {
             x -= right.x;
             z -= right.z;
         }
@@ -201,7 +223,7 @@ public final class WaltzCameraState {
 
     /** 相机眼睛位置：选人射线从这里出，不是从被钉住的本体。 */
     public static Vec3 cameraEye() {
-        return anchor == null ? Vec3.ZERO : anchor.subtract(lookDir().scale(CAM_DISTANCE));
+        return anchor == null ? Vec3.ZERO : anchor.subtract(lookDir().scale(camDistance));
     }
 
     /** 相机视线方向。 */
@@ -254,7 +276,7 @@ public final class WaltzCameraState {
             keepCursorInside(mc);
         }
         moveAnchor(mc);
-        Vec3 eye = anchor.subtract(lookDir().scale(CAM_DISTANCE));
+        Vec3 eye = anchor.subtract(lookDir().scale(camDistance));
         AdvancedCameraDirector.setFixedOverride(eye, camYaw, camPitch, FOV);
     }
 }

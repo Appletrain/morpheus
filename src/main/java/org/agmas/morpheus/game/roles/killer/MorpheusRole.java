@@ -38,7 +38,7 @@ public class MorpheusRole extends NormalRole {
                 .setCanBeRandomedByOtherRoles(false)
                 .setCanSetSpawnInfoInConfig(false)
                 .setDefaultMax(1)
-                .setDefaultEnableChance(10000)
+                .setDefaultEnableChance(100)
                 .setCanSeeCoin(true);
     }
 

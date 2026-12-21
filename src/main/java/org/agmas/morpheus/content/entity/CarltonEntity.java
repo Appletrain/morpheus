@@ -378,19 +378,22 @@ public class CarltonEntity extends PathfinderMob {
             // 接 SRE 的冷却遮罩：法杖进 600 tick 物品冷却，和内部表同步
             killer.getCooldowns().addCooldown(
                     org.agmas.morpheus.init.ModItems.STAFF, StaffHandler.DASH_KILL_COOLDOWN_TICKS);
-            // 圆舞曲形态：在尸体位置再生成一只，寿命继承剩下的
-            if (waltz) {
-                // 接替是等量替换：先撤掉自己这条，否则满员时过不了 summonAt 的门
-                this.discard();
-                CarltonEntity born = CarltonHandler.summonAt(victim.level(), killer, victim.position());
-                if (born != null) {
+            // 击杀即接替：在尸体位置再生成一只。任何形态都走这一条，
+            // 先撤掉自己再 summonAt，否则满员（5 只）时过不了那道门，击杀白打。
+            this.discard();
+            CarltonEntity born = CarltonHandler.summonAt(victim.level(), killer, victim.position());
+            if (born != null) {
+                if (waltz) {
                     // 时长归玩家组件管，实体只带形态标记，不再继承 tick 寿命
                     born.setForm(FORM_WALTZ, 0);
-                    // 接替的那只 UUID 是新的，舞曲状态里还记着旧的那只，不回写就再也冲不了
+                }
+                // 接替的那只 UUID 是新的：附身表与选中槽还记着旧的那只，同批换掉
+                org.agmas.morpheus.logic.StaffHandler.rebindPossession(killer, this.getUUID(), born);
+                if (waltz) {
+                    // 舞曲绑定同理，不回写就再也冲不了
                     org.agmas.morpheus.logic.WaltzHandler.rebind(killer, born);
                 }
             }
         }
-        this.discard();
     }
 }
