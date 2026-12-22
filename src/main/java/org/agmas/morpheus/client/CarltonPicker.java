@@ -35,6 +35,11 @@ public final class CarltonPicker {
     }
 
     /** 取一次标记，取完即清。 */
+    public static void reset() {
+        wasDown = false;
+        suppress = false;
+    }
+
     public static boolean consumeSuppress() {
         boolean b = suppress;
         suppress = false;

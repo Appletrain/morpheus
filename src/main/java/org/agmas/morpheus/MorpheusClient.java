@@ -98,7 +98,15 @@ public class MorpheusClient implements RoleClientBootstrap.Initializer {
         ClientTickEvents.END_CLIENT_TICK.register(WaltzCameraState::tick);
 
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
-                (handler, client) -> org.agmas.morpheus.client.WaltzMusic.reset());
+                (handler, client) -> client.execute(() -> {
+                    if (client.getConnection() != null && client.getConnection() != handler) return;
+                    WaltzCameraState.disconnect();
+                    PossessState.clear();
+                    CarltonPicker.reset();
+                    CarltonMarkHud.apply(java.util.List.of());
+                    org.agmas.morpheus.client.WaltzHud.apply(false, 0L, 1L);
+                    org.agmas.morpheus.client.WaltzMusic.reset();
+                }));
 
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(CarltonMarkHud::render);
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(org.agmas.morpheus.client.WaltzHud::render);

@@ -166,7 +166,7 @@ public final class WaltzHandler {
         }
 
         // 朝向跟着左键选中的那只走，与冲刺同一套解析
-        CarltonEntity bound = resolveBound(owner, comp);
+        CarltonEntity bound = resolveBound(owner, comp, field);
         if (bound == null) {
             return;
         }
@@ -295,7 +295,7 @@ public final class WaltzHandler {
         if (comp == null || !comp.isActive()) {
             return;
         }
-        CarltonEntity bound = resolveBound(owner, comp);
+        CarltonEntity bound = resolveBound(owner, comp, CarltonHandler.aliveOf(owner.level(), owner.getUUID()));
         if (bound == null) {
             return;
         }
@@ -333,8 +333,8 @@ public final class WaltzHandler {
      * 当前该操控哪只：左键选中槽里的那只优先，槽空或那只不在了才用开舞曲时绑定的。
      * 舞曲期间左键换选只写槽不切绑定，所以两边要对齐，不能各读各的。
      */
-    private static CarltonEntity resolveBound(ServerPlayer owner, MorpheusWaltzComponent comp) {
-        List<CarltonEntity> field = CarltonHandler.aliveOf(owner.level(), owner.getUUID());
+    private static CarltonEntity resolveBound(ServerPlayer owner, MorpheusWaltzComponent comp,
+                                              List<CarltonEntity> field) {
         MorpheusSelectComponent sel = MorpheusComponents.getSelect(owner);
         if (sel != null && sel.getCarlton().isPresent()) {
             UUID want = sel.getCarlton().get();

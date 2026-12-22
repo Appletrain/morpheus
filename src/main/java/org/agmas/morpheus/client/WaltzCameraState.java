@@ -62,6 +62,13 @@ public final class WaltzCameraState {
         ensureUnlocked(mc);
     }
 
+    public static void disconnect() {
+        // The disconnect screen owns the cursor now.
+        released = false;
+        clear();
+        WaltzPickState.clear();
+    }
+
     public static void clear() {
         if (anchor != null) {
             AdvancedCameraDirector.clearFixedOverride();
@@ -238,7 +245,7 @@ public final class WaltzCameraState {
             return;
         }
         if (mc.player == null) {
-            clear();
+            disconnect();
             return;
         }
         if (mc.screen == null) {

@@ -16,6 +16,8 @@ import org.agmas.morpheus.game.roles.killer.MorpheusRole;
 import org.agmas.morpheus.init.ModEntities;
 import org.agmas.morpheus.init.ModItems;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -47,8 +49,16 @@ public final class CarltonHandler {
     public static List<CarltonEntity> aliveOf(Level level, UUID owner) {
         AABB box = new AABB(-30000000, level.getMinBuildHeight(), -30000000,
                 30000000, level.getMaxBuildHeight(), 30000000);
-        return level.getEntitiesOfClass(CarltonEntity.class, box,
-                e -> !e.isRemoved() && (owner == null || owner.equals(e.getOwner())));
+        // Query the loaded entity index. A spatial query here walks 3,750,002 X columns.
+        List<CarltonEntity> result = new ArrayList<>(MAX_ALIVE);
+        if (level instanceof ServerLevel server) {
+            server.getEntities(ModEntities.CARLTON,
+                    e -> !e.isRemoved() && (owner == null || owner.equals(e.getOwner()))
+                            && box.intersects(e.getBoundingBox()), result);
+            // Preserve section order for selection ties and the waltz fallback.
+            result.sort(Comparator.comparingLong(e -> net.minecraft.core.SectionPos.of(e).asLong()));
+        }
+        return result;
     }
 
     public static boolean canSummon(Player player) {

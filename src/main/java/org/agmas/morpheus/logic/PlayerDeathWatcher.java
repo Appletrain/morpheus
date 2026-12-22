@@ -39,7 +39,6 @@ public final class PlayerDeathWatcher {
         }
         LAST_DEATH.put(sp.getUUID(), now);
 
-        int given = 0;
         double maxSqr = REWARD_RANGE * REWARD_RANGE;
         for (ServerPlayer other : sp.server.getPlayerList().getPlayers()) {
             if (!CarltonHandler.isMorpheus(other)) {
@@ -49,20 +48,12 @@ public final class PlayerDeathWatcher {
             if (other.level() != sp.level() || other.distanceToSqr(sp) > maxSqr) {
                 continue;
             }
-            Morpheus.LOGGER.info("[Death] {} reason={} dist={} waltz={} canSummon={} alive={}",
-                    sp.getName().getString(), reason, other.distanceToSqr(sp),
-                    WaltzHandler.isWaltzing(other), CarltonHandler.canSummon(other),
-                    CarltonHandler.aliveOf(other.level(), other.getUUID()).size());
             // 圆舞曲期间一律不在这里补：卡尔顿击杀的那只已在 onHitPlayer 里原地接替
             if (WaltzHandler.isWaltzing(other)) {
                 continue;
             }
-            if (!CarltonHandler.canSummon(other)) {
-                continue;
-            }
-            if (CarltonHandler.summonAt(other.level(), other, sp.position()) != null) {
-                given++;
-            }
+            // summonAt checks the owner's cap, including successive deaths in this tick.
+            CarltonHandler.summonAt(other.level(), other, sp.position());
         }
     }
 
