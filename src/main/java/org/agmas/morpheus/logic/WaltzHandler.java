@@ -43,16 +43,28 @@ public final class WaltzHandler {
     /** 收到过满条加无穷的旁观者：由「全场还有没有人 active」清，不看自己身上有没有组件。 */
     private static final Set<UUID> SPECTATORS = new HashSet<>();
 
+    /** 音乐包含杀手阵营，与旁观者 HUD 分开记录。 */
+    private static final MusicAudience MUSIC = new MusicAudience();
+
+    static final class MusicAudience {
+        private final Set<UUID> listeners = new HashSet<>();
+
+        boolean update(UUID listener, boolean anyActive) {
+            return anyActive ? listeners.add(listener) : listeners.remove(listener);
+        }
+    }
+
     private WaltzHandler() {
     }
 
     public static void init() {
         Morpheus.LOGGER.info("WaltzHandler ready");
-        // 两个集合按 UUID 记，掉线不清理会让重连者被判「已经发过满条」而静默跳过。
+        // 掉线后重连必须重新推送音乐与 HUD。
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             UUID id = handler.getPlayer().getUUID();
             PARTICIPANTS.remove(id);
             SPECTATORS.remove(id);
+            MUSIC.listeners.remove(id);
         });
     }
 
@@ -79,19 +91,13 @@ public final class WaltzHandler {
         }
         comp.start(System.currentTimeMillis() + DURATION_MS, target.getUUID(), owner.position());
         ServerPlayNetworking.send(owner, new WaltzCamPayload(target.position(), true));
-        pushMusic(owner, true);
         pushHudStart(owner.server);
         return true;
     }
 
-    /** 音乐是全场，包括杀手阵营，所以不走 HUD 那套 per-player 判定，一次广播给所有人。 */
-    private static void pushMusic(ServerPlayer any, boolean on) {
-        MinecraftServer server = any.getServer();
-        if (server == null) {
-            return;
-        }
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            ServerPlayNetworking.send(p, new WaltzMusicPayload(on));
+    private static void syncMusic(ServerPlayer listener, boolean anyActive) {
+        if (MUSIC.update(listener.getUUID(), anyActive)) {
+            ServerPlayNetworking.send(listener, new WaltzMusicPayload(anyActive));
         }
     }
 
@@ -161,7 +167,6 @@ public final class WaltzHandler {
                 }
             }
             ServerPlayNetworking.send(owner, new WaltzCamPayload(owner.position(), false));
-            pushMusic(owner, false);
             return;
         }
 
@@ -194,7 +199,7 @@ public final class WaltzHandler {
     }
 
     /**
-     * 每 tick 巡检，只做三件事：登记参与者、清刚结束的参与者、给旁观者补满条。
+     * 按所有在线施放者的状态同步全场音乐与 HUD，最后一人离线或结束时才关音乐。
      * 判别「舞曲是否还在」看的是全场有没有人 active，不是收件人自己身上有没有组件 ——
      * 旁观者身上永远没有组件，按自己判会开出满条后下一 tick 立刻自己清掉（条一闪就没了）。
      */
@@ -213,6 +218,7 @@ public final class WaltzHandler {
         }
         for (ServerPlayer p : list) {
             UUID id = p.getUUID();
+            syncMusic(p, anyActive);
             MorpheusWaltzComponent comp = MorpheusComponents.getWaltz(p);
             if (comp != null && comp.isActive()) {
                 PARTICIPANTS.add(id);
@@ -235,13 +241,14 @@ public final class WaltzHandler {
             }
         }
         // 兜底对账：Disconnect 事件漏掉时（掉线判定在下一 tick 才生效）也不会留死人。
-        if (!PARTICIPANTS.isEmpty() || !SPECTATORS.isEmpty()) {
+        if (!PARTICIPANTS.isEmpty() || !SPECTATORS.isEmpty() || !MUSIC.listeners.isEmpty()) {
             Set<UUID> online = new HashSet<>();
             for (ServerPlayer p : list) {
                 online.add(p.getUUID());
             }
             PARTICIPANTS.retainAll(online);
             SPECTATORS.retainAll(online);
+            MUSIC.listeners.retainAll(online);
         }
     }
 
@@ -252,6 +259,7 @@ public final class WaltzHandler {
         }
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             UUID id = p.getUUID();
+            syncMusic(p, true);
             MorpheusWaltzComponent mine = MorpheusComponents.getWaltz(p);
             if (mine != null && mine.isActive()) {
                 ServerPlayNetworking.send(p, new WaltzHudPayload(true, mine.getUntilMs(), DURATION_MS));
@@ -384,5 +392,6 @@ public final class WaltzHandler {
         }
         PARTICIPANTS.clear();
         SPECTATORS.clear();
+        MUSIC.listeners.clear();
     }
 }

@@ -2,7 +2,6 @@ package org.agmas.morpheus.logic;
 
 import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
 import io.wifi.starrailexpress.cca.SREPlayerTaskComponent;
-import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,11 +60,7 @@ public final class MorpheusDreamHandler {
         if (comp == null) {
             return false;
         }
-        comp.tasks.clear();
-        comp.parallelTaskTypes.clear();
-        comp.tasks.put(SREPlayerTaskComponent.Task.SLEEP,
-                new SREPlayerTaskComponent.SleepTask(GameConstants.SLEEP_TASK_DURATION));
-        comp.sync();
+        comp.assignForcedSleep();
         SREAbilityPlayerComponent ability = SREAbilityPlayerComponent.KEY.get(owner);
         if (ability != null) {
             ability.setSkillCooldown(DREAM_KEY, COOLDOWN_TICKS);
