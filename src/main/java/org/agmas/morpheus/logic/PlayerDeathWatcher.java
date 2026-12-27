@@ -49,6 +49,10 @@ public final class PlayerDeathWatcher {
             if (!CarltonHandler.isMorpheus(other)) {
                 continue;
             }
+            // SRE 死亡不清角色，isMorpheus 对死人仍为真，必须自己判死活。
+            if (!other.isAlive() || other.isSpectator()) {
+                continue;
+            }
             // 以莫菲丝为圆心判十格：需求是「莫菲丝周围有玩家死亡」。
             if (other.level() != sp.level() || other.distanceToSqr(sp) > maxSqr) {
                 continue;

@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.morpheus.Morpheus;
 import org.agmas.morpheus.cca.MorpheusComponents;
@@ -12,7 +13,9 @@ import org.agmas.morpheus.content.entity.CarltonEntity;
 import org.agmas.morpheus.net.PossessPayload;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** 法杖：选最近卡尔顿、附身视角、操控冲刺。 */
@@ -28,10 +31,16 @@ public final class StaffHandler {
 
     /** 玩家 UUID -> 正在附身的卡尔顿 UUID。不落盘，掉线即失效。 */
     private static final Map<UUID, UUID> POSSESSED = new HashMap<>();
+    /** 普通形态冲刺的蓄力时长：按下后这么久才真的冲出去。圆舞曲冲刺不蓄力。 */
+    public static final int DASH_CHARGE_TICKS = 10;
+    /** 玩家 UUID -> 蓄力到期 tick（按下那一刻已经没有回头路）。 */
+    private static final Map<UUID, Long> CHARGE_UNTIL = new HashMap<>();
     /** 玩家 UUID -> 法杖冷却到期 tick。 */
     private static final Map<UUID, Long> COOLDOWN_UNTIL = new HashMap<>();
     /** 玩家 UUID ->) 附身期间被钉住的本体位置。 */
     private static final Map<UUID, Vec3> ANCHOR = new HashMap<>();
+    /** 由我们塞进副手那件左件的玩家。只收回自己塞的，不动玩家原本的副手物品。 */
+    private static final Set<UUID> OFFHAND_GIVEN = new HashSet<>();
 
     private StaffHandler() {
     }
@@ -89,7 +98,8 @@ public final class StaffHandler {
                 return false;
             }
         }
-        if (onCooldown(player)) {
+        if (onCooldown(player)
+                || player.getCooldowns().isOnCooldown(org.agmas.morpheus.init.ModItems.STAFF)) {
             return false;
         }
         if (!current.canDash()) {
@@ -99,13 +109,45 @@ public final class StaffHandler {
         if (look.lengthSqr() < 1.0E-6D) {
             return false;
         }
-        current.dash(look);
+        // 按下只登记蓄力，DASH_CHARGE_TICKS 之后在 tick 里由当时的方向冲出去。
+        CHARGE_UNTIL.put(player.getUUID(), player.level().getGameTime() + DASH_CHARGE_TICKS);
+        // 音效在按下这一刻播（不等到真冲出去）
+        player.level().playSound(null, current.blockPosition(),
+                org.agmas.morpheus.init.ModSounds.CARLTON_DASH,
+                net.minecraft.sounds.SoundSource.PLAYERS, 0.75F, 1.0F);
+        return true;
+    }
+
+    /** 蓄力到期就冲。方向在冲的那一刻现取，所以蓄力期间转头会跟着偏。 */
+    private static void tickCharge(ServerPlayer player) {
+        Long due = CHARGE_UNTIL.get(player.getUUID());
+        if (due == null) {
+            return;
+        }
+        if (player.isDeadOrDying() || player.isSpectator()) {
+            CHARGE_UNTIL.remove(player.getUUID());
+            return;
+        }
+        if (player.level().getGameTime() < due) {
+            return;
+        }
+        CHARGE_UNTIL.remove(player.getUUID());
+        CarltonEntity current = isPossessing(player)
+                ? possessedOf(player)
+                : CarltonHandler.nearest(player, CarltonHandler.SELECT_RANGE);
+        if (current == null || !current.isAlive() || !current.canDash()) {
+            return;
+        }
+        Vec3 look = player.getLookAngle();
+        if (look.lengthSqr() < 1.0E-6D) {
+            return;
+        }
+        current.dash(look, false);
         current.setYRot(player.getYRot());
         setCooldown(player, DASH_COOLDOWN_TICKS);
-        // 接 SRE/SRE 物品表：空放也进遮罩，与内部表同步
+        // 接 SRE 物品表：空放也进遮罩，与内部表同步
         player.getCooldowns().addCooldown(
                 org.agmas.morpheus.init.ModItems.STAFF, DASH_COOLDOWN_TICKS);
-        return true;
     }
 
     public static void possess(ServerPlayer player, CarltonEntity target) {
@@ -287,6 +329,7 @@ public final class StaffHandler {
 
     public static void release(ServerPlayer player) {
         ANCHOR.remove(player.getUUID());
+        CHARGE_UNTIL.remove(player.getUUID());
         MorpheusSelectComponent rs = MorpheusComponents.getSelect(player);
         if (rs != null) {
             rs.clearCarlton();
@@ -305,11 +348,15 @@ public final class StaffHandler {
         }
         POSSESSED.clear();
         COOLDOWN_UNTIL.clear();
+        CHARGE_UNTIL.clear();
         ANCHOR.clear();
+        OFFHAND_GIVEN.clear();
     }
 
     /** 每 tick 校验：附身目标没了、人变旁观、拿的不是法杖，就收。 */
     public static void tick(ServerPlayer player) {
+        tickCharge(player);
+        syncOffhand(player);
         if (!isPossessing(player)) {
             return;
         }
@@ -325,6 +372,23 @@ public final class StaffHandler {
         target.setYRot(player.getYRot());
         target.setYHeadRot(player.getYRot());
         lockBody(player);
+    }
+
+    /** 主手是织梦机就把左手那件塞进副手；主手切走就收回（只收自己塞的）。 */
+    private static void syncOffhand(ServerPlayer player) {
+        boolean holding = player.getMainHandItem().is(org.agmas.morpheus.init.ModItems.STAFF);
+        ItemStack off = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND);
+        UUID id = player.getUUID();
+        if (holding) {
+            if (off.isEmpty()) {
+                player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND,
+                        new ItemStack(org.agmas.morpheus.init.ModItems.STAFF_OFF));
+                OFFHAND_GIVEN.add(id);
+            }
+        } else if (OFFHAND_GIVEN.remove(id)
+                && off.is(org.agmas.morpheus.init.ModItems.STAFF_OFF)) {
+            player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        }
     }
 
     /** 附身期间本体钉在原地：位置写回锚点，水平速度清零，保留竖直分量让重力正常。 */

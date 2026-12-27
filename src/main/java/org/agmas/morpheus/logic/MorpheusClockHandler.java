@@ -1,6 +1,8 @@
 package org.agmas.morpheus.logic;
 
 import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.api.SRERole;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerPlayer;
@@ -117,8 +119,17 @@ public final class MorpheusClockHandler {
         }
     }
 
+    /** 杀手与杀手中立都不触发:按 isKillerTeam 判(isKiller 比它窄,canUseKiller 挡不住杀手中立)。 */
     private static boolean isKillerSide(Player p) {
-        return CarltonHandler.isMorpheus(p);
+        if (!(p instanceof ServerPlayer sp)) {
+            return false;
+        }
+        SREGameWorldComponent world = SREGameWorldComponent.KEY.maybeGet(sp.level()).orElse(null);
+        if (world == null) {
+            return false;
+        }
+        SRERole role = world.getRole(sp);
+        return role != null && role.isKillerTeam();
     }
 
     private static void trigger(Player owner, CarltonEntity anchor) {

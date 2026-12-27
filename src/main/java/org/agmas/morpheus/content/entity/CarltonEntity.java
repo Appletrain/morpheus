@@ -200,6 +200,10 @@ public class CarltonEntity extends PathfinderMob {
     public static final double HIT_INFLATE = 0.3D;
 
     public void dash(Vec3 direction) {
+        dash(direction, true);
+    }
+
+    public void dash(Vec3 direction, boolean playSound) {
         if (!canDash()) {
             return;
         }
@@ -220,7 +224,7 @@ public class CarltonEntity extends PathfinderMob {
         this.entityData.set(DATA_DASH_TICKS, DASH_TICKS);
         this.entityData.set(DATA_DASHING, true);
         this.hitReported = false;
-        if (!this.level().isClientSide()) {
+        if (playSound && !this.level().isClientSide()) {
             this.level().playSound(null, this.blockPosition(),
                     org.agmas.morpheus.init.ModSounds.CARLTON_DASH,
                     net.minecraft.sounds.SoundSource.PLAYERS, 0.75F, 1.0F);
@@ -239,11 +243,6 @@ public class CarltonEntity extends PathfinderMob {
             this.setRot(yRot, xRot);
             return;
         }
-        double dx = x - this.getX();
-        double dz = z - this.getZ();
-        if (dx * dx + dz * dz > 0.0025D) {
-            Morpheus.LOGGER.info("[dashprobe] lerp gap target={} {} cur={} {} steps={}", x, z, this.getX(), this.getZ(), steps);
-        }
         super.lerpTo(x, y, z, yRot, xRot, steps);
     }
 
@@ -253,7 +252,6 @@ public class CarltonEntity extends PathfinderMob {
         if (!this.entityData.get(DATA_DASHING)) {
             if (this.localDashTicks > 0) {
                 snapToStep(total);
-                Morpheus.LOGGER.info("[dashprobe] tail-fill done={}", total);
             }
             this.localDashTicks = -1;
             this.dashStartMs = -1L;

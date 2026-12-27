@@ -42,6 +42,20 @@ public final class RoleProvider implements RoleBehaviorBootstrap {
 
         // 局初与局末清场：这四张表都是内存状态，不清会跨局。
         OnGameStarted.EVENT.register(level -> clearSession(level.getServer()));
+        // 织梦机是 morpheus 命名空间，SRE 开局冷却表扫不到它，安全时间自己补一份。
+        // 时长直接取玩家身上 SAFE_TIME 的剩余时间，不去读 SREConfig。
+        OnGameStarted.EVENT.register(level -> {
+            for (ServerPlayer player : level.players()) {
+                if (!CarltonHandler.isMorpheus(player)) {
+                    continue;
+                }
+                net.minecraft.world.effect.MobEffectInstance safe =
+                        player.getEffect(org.agmas.noellesroles.init.ModEffects.SAFE_TIME);
+                if (safe != null && safe.getDuration() > 0) {
+                    player.getCooldowns().addCooldown(org.agmas.morpheus.init.ModItems.STAFF, safe.getDuration());
+                }
+            }
+        });
         OnGameEnd.EVENT.register((level, world) -> clearSession(level.getServer()));
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {

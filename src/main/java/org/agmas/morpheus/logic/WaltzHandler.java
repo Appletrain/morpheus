@@ -57,6 +57,12 @@ public final class WaltzHandler {
     private WaltzHandler() {
     }
 
+    /** 每 tick 算好的冲刺方向（从绑定的卡尔顿指向左键选中的玩家），右键那一瞬直接取用。 */
+    private record Aim(UUID carlton, Vec3 dir) {
+    }
+
+    private static final java.util.Map<UUID, Aim> AIM = new java.util.HashMap<>();
+
     public static void init() {
         Morpheus.LOGGER.info("WaltzHandler ready");
         // 掉线后重连必须重新推送音乐与 HUD。
@@ -166,6 +172,7 @@ public final class WaltzHandler {
                     }
                 }
             }
+            AIM.remove(owner.getUUID());
             ServerPlayNetworking.send(owner, new WaltzCamPayload(owner.position(), false));
             return;
         }
@@ -195,6 +202,13 @@ public final class WaltzHandler {
             float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0D);
             bound.setYRot(yaw);
             bound.setYHeadRot(yaw);
+            // 选中的方向和朝向同一份解析：这里顺手算好给右键用，右键不再自己算一遍。
+            Vec3 aim = best.getEyePosition(1.0F).subtract(bound.getEyePosition(1.0F));
+            if (aim.lengthSqr() > 1.0E-6D) {
+                AIM.put(owner.getUUID(), new Aim(bound.getUUID(), aim));
+            }
+        } else {
+            AIM.remove(owner.getUUID());
         }
     }
 
@@ -310,6 +324,8 @@ public final class WaltzHandler {
         if (!bound.canDash()) {
             return;
         }
+        // 已经在 tick 里每 tick 算好：直接取上一 tick 那一份（同一只卡尔顿才算数）。
+        Aim cached = AIM.get(owner.getUUID());
         Player target = null;
         MorpheusSelectComponent sel = MorpheusComponents.getSelect(owner);
         if (sel != null && sel.getTarget().isPresent()) {
@@ -320,7 +336,9 @@ public final class WaltzHandler {
         }
         Vec3 dir;
         if (target != null) {
-            dir = target.getEyePosition(1.0F).subtract(bound.getEyePosition(1.0F));
+            dir = (cached != null && cached.carlton().equals(bound.getUUID()))
+                    ? cached.dir()
+                    : target.getEyePosition(1.0F).subtract(bound.getEyePosition(1.0F));
         } else {
             double yawRad = Math.toRadians(yaw);
             double pitchRad = Math.toRadians(pitch);
@@ -393,5 +411,6 @@ public final class WaltzHandler {
         PARTICIPANTS.clear();
         SPECTATORS.clear();
         MUSIC.listeners.clear();
+        AIM.clear();
     }
 }

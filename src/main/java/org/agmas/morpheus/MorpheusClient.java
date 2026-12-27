@@ -42,6 +42,7 @@ public class MorpheusClient implements RoleClientBootstrap.Initializer {
                 (screen, x, y, info) -> new DreamPlayerWidget(x, y, info));
         io.wifi.starrailexpress.client.gui.screen.ingame.LimitedInventoryScreen.registerPanelAdapter(
                 screen -> new org.agmas.morpheus.client.StoreCooldownOverlay());
+        org.agmas.morpheus.client.MorpheusTooltip.init();
         EntityRendererRegistry.register(ModEntities.CARLTON, CarltonRenderer::new);
         ClientInputLockApi.registerInputLock(Morpheus.id("possession"), player ->
                 PossessState.isActive() || WaltzCameraState.isActive()
