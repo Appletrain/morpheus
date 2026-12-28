@@ -56,6 +56,14 @@ public final class RoleProvider implements RoleBehaviorBootstrap {
                 }
             }
         });
+        // 枪与狙击的非玩家目标走这个事件：卡尔顿被打一下就散。
+        io.wifi.starrailexpress.event.OnGunHitEntity.EVENT.register((player, target, stack) -> {
+            if (target instanceof org.agmas.morpheus.content.entity.CarltonEntity carlton) {
+                carlton.hurt(player.damageSources().playerAttack(player), 1.0F);
+                return true;
+            }
+            return false;
+        });
         OnGameEnd.EVENT.register((level, world) -> clearSession(level.getServer()));
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {

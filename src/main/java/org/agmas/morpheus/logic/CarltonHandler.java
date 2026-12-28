@@ -47,8 +47,10 @@ public final class CarltonHandler {
 
     /** 该主人名下在场上的卡尔顿。owner 为 null 时返回全部。 */
     public static List<CarltonEntity> aliveOf(Level level, UUID owner) {
-        AABB box = new AABB(-30000000, level.getMinBuildHeight(), -30000000,
-                30000000, level.getMaxBuildHeight(), 30000000);
+        // Y 用全范围：冲刺是直接改坐标，能落到 minBuildHeight 以下（虚空），
+        // 用 buildHeight 当边界会让这些实体查不到，局末清场就漏掉了。
+        AABB box = new AABB(-30000000, -30000000, -30000000,
+                30000000, 30000000, 30000000);
         // Query the loaded entity index. A spatial query here walks 3,750,002 X columns.
         List<CarltonEntity> result = new ArrayList<>(MAX_ALIVE);
         if (level instanceof ServerLevel server) {

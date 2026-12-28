@@ -31,5 +31,13 @@
         "name": "morpheus:silent_clock"
       }
     ]
+  },
+  "silent_clock_loop": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "morpheus:silent_clock_loop"
+      }
+    ]
   }
 }

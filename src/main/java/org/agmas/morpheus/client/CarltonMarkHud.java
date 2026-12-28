@@ -32,7 +32,7 @@ public final class CarltonMarkHud {
     private static final int Y_COLOR = 0xFF66E0FF;
     private static final String Y_TEXT = "K";
     private static final double Y_HEIGHT = -0.15D;
-    private static final double Y_RANGE = 64.0D;
+    private static final double Y_RANGE = 500.0D;
     /** 括号半宽（屏幕像素）：满尺寸时的值。 */
     private static final int HALF_PX = 11;
     /** 括号高度（屏幕像素）：满尺寸时的值。 */

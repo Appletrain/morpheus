@@ -28,6 +28,8 @@ public final class MorpheusClockHandler {
     public static final double TRIGGER_RADIUS = 3.0D;
     public static final float SANITY_COST = -0.2F;
     public static final int COOLDOWN_TICKS = 1200;
+    /** 锚点音的循环周期（tick）：音频 2.02 秒，取 40 刚好接上。 */
+    public static final int LOOP_TICKS = 40;
 
     /** 主人 UUID -> 锚点卡尔顿 UUID。 */
     private static final Map<UUID, UUID> ANCHOR = new HashMap<>();
@@ -102,6 +104,12 @@ public final class MorpheusClockHandler {
         if (anchor == null || !anchor.isAlive()) {
             cancel(owner);
             return;
+        }
+        // 锚存在期间循环音：每 40 tick 由服务端重播一次（音频 2.02 秒 = 40.4 tick），固定 6 格
+        if (owner.level().getGameTime() % LOOP_TICKS == 0) {
+            owner.level().playSound(null, anchor.blockPosition(),
+                    org.agmas.morpheus.init.ModSounds.SILENT_CLOCK_LOOP,
+                    net.minecraft.sounds.SoundSource.AMBIENT, 1.0F, 1.0F);
         }
         // 每 tick 同步：锚自己常隐，锚半径 5 内的其它卡尔顿隐，出圈的恢复
         for (CarltonEntity e : all) {
