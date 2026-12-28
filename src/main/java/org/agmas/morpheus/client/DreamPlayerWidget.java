@@ -1,8 +1,10 @@
 
 package org.agmas.morpheus.client;
 
+import com.habitrain.core.client.gui.InventoryShopLayoutAccess;
 import io.wifi.starrailexpress.contract.client.PlayerSeat;
 import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
+import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
@@ -49,6 +51,9 @@ public class DreamPlayerWidget extends Button implements PlayerSeat {
         this.disguiseTarget = disguiseTarget;
         if (disguiseTarget.getGameMode() != GameType.ADVENTURE) {
             setDisplayText(Component.translatable("hud.general.dead").withStyle(ChatFormatting.DARK_RED));
+        } else if (SREClient.gameComponent != null
+                && SREClient.gameComponent.isVisibleTeammate(disguiseTarget.getProfile().getId())) {
+            setDisplayText(Component.translatable("hud.general.killer_friend").withStyle(ChatFormatting.GREEN));
         }
     }
 
@@ -90,6 +95,38 @@ public class DreamPlayerWidget extends Button implements PlayerSeat {
                     Color.RED.getRGB(), true);
         }
         renderDisplayText(context);
+    }
+
+    /** 选人界面被 habitrain 玩家条接管，widget 本身不可见，状态只能通过 CustomSeatState 交给玩家条。 */
+    public void updateSeatState() {
+        var player = Minecraft.getInstance().player;
+        if (player == null) {
+            return;
+        }
+        SREAbilityPlayerComponent ability = SREAbilityPlayerComponent.KEY.get(player);
+        int cd = ability.getSkillState(MorpheusDreamHandler.DREAM_KEY).cooldown;
+        boolean safe = player.hasEffect(ModEffects.SAFE_TIME);
+        boolean blocked = cd > 0 || safe;
+        boolean ally = SREClient.gameComponent != null
+                && SREClient.gameComponent.isVisibleTeammate(disguiseTarget.getProfile().getId());
+        InventoryShopLayoutAccess.CustomSeatState state;
+        if (blocked) {
+            int sec = (cd + 19) / 20;
+            state = new InventoryShopLayoutAccess.CustomSeatState(
+                    InventoryShopLayoutAccess.SeatBadgeKind.COOLDOWN,
+                    Component.literal(cd > 0 ? sec + "s" : ""),
+                    Component.translatable("hud.general.cooldown", sec),
+                    true);
+        } else if (ally) {
+            state = new InventoryShopLayoutAccess.CustomSeatState(
+                    InventoryShopLayoutAccess.SeatBadgeKind.ALLY,
+                    Component.translatable("hud.general.killer_friend"),
+                    null,
+                    false);
+        } else {
+            state = null;
+        }
+        InventoryShopLayoutAccess.setCustomSeatState(this, state);
     }
 
     private void drawShopSlotHighlight(GuiGraphics context, int x, int y) {

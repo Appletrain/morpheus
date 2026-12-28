@@ -30,22 +30,16 @@ public final class MorpheusShopHandler {
         stars.setFailedMessage(net.minecraft.network.chat.Component.translatable("shop.morpheus.stars.fail"));
         out.add(stars);
         ShopEntry waltz = new ShopEntry(new ItemStack(ModItems.WALTZ), 300, ShopEntry.Type.WEAPON) {
+            // 走 SRE 的商店冷却：框架自己查 isShopOnCooldown、买成功后自己写，不再碰物品冷却
             @Override
-            public boolean canBuy(net.minecraft.world.entity.player.Player player) {
-                return !player.getCooldowns().isOnCooldown(ModItems.WALTZ) && super.canBuy(player);
+            public int getPurchaseCooldownTicks() {
+                return WALTZ_COOLDOWN_TICKS;
             }
 
             @Override
             public boolean onBuy(net.minecraft.world.entity.player.Player player) {
-                if (player.getCooldowns().isOnCooldown(ModItems.WALTZ)) {
-                    return false;
-                }
-                if (player instanceof net.minecraft.server.level.ServerPlayer sp
-                        && org.agmas.morpheus.logic.WaltzHandler.begin(sp)) {
-                    player.getCooldowns().addCooldown(ModItems.WALTZ, WALTZ_COOLDOWN_TICKS);
-                    return true;
-                }
-                return false;
+                return player instanceof net.minecraft.server.level.ServerPlayer sp
+                        && org.agmas.morpheus.logic.WaltzHandler.begin(sp);
             }
         };
         waltz.setFailedMessage(net.minecraft.network.chat.Component.translatable("shop.morpheus.waltz.fail"));

@@ -52,7 +52,15 @@ public final class MorpheusDreamHandler {
         if (blocked(owner)) {
             return false;
         }
-        return forceSleepTask(owner, target);
+        if (!forceSleepTask(owner, target)) {
+            return false;
+        }
+        // 点下去那一刻就计冷却，不等任务完成
+        SREAbilityPlayerComponent ability = SREAbilityPlayerComponent.KEY.get(owner);
+        if (ability != null) {
+            ability.setSkillCooldown(DREAM_KEY, COOLDOWN_TICKS);
+        }
+        return true;
     }
 
     public static boolean forceSleepTask(Player owner, Player target) {
@@ -61,10 +69,6 @@ public final class MorpheusDreamHandler {
             return false;
         }
         comp.assignForcedSleep();
-        SREAbilityPlayerComponent ability = SREAbilityPlayerComponent.KEY.get(owner);
-        if (ability != null) {
-            ability.setSkillCooldown(DREAM_KEY, COOLDOWN_TICKS);
-        }
         return true;
     }
 }
