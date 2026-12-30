@@ -32,8 +32,14 @@ public class MorpheusClient implements RoleClientBootstrap.Initializer {
                 level.isClientSide() && (player.getMainHandItem().is(org.agmas.morpheus.init.ModItems.STAFF)
                         || CarltonPicker.consumeSuppress()) ? net.minecraft.world.InteractionResult.FAIL
                         : net.minecraft.world.InteractionResult.PASS);
-        io.wifi.starrailexpress.client.gui.screen.ingame.LimitedInventoryScreen.registerPanelAdapter(
-                org.agmas.morpheus.client.DreamPanel::new);
+        RoleInventoryPanelSpec.Registry.register(new RoleInventoryPanelSpec.PlayerAvatarGridSpec(
+                Morpheus.id("dream"), 100, Component.translatable("announcement.star.role.morpheus"),
+                player -> SREGameWorldComponent.KEY.get(player.level()).isRole(player, MorpheusRole.MORPHEUS),
+                (player, id, alive) -> {
+                    var info = player.connection.getPlayerInfo(id);
+                    return !player.getUUID().equals(id) && info != null && info.getGameMode() == GameType.ADVENTURE;
+                }, RoleInventoryPanelSpec.AvatarBadgeRenderer.NONE, (player, id) -> {}),
+                (screen, x, y, info) -> new DreamPlayerWidget(x, y, info));
         io.wifi.starrailexpress.client.gui.screen.ingame.LimitedInventoryScreen.registerPanelAdapter(
                 screen -> new org.agmas.morpheus.client.StoreCooldownOverlay());
         org.agmas.morpheus.client.MorpheusTooltip.init();

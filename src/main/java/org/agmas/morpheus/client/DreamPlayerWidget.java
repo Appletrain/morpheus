@@ -1,10 +1,11 @@
 
 package org.agmas.morpheus.client;
 
-import com.habitrain.core.client.gui.InventoryShopLayoutAccess;
+import com.habitrain.core.api.client.menu.InventoryShopLayoutAccess;
+import com.habitrain.core.api.role.v3.client.RoleInventoryPanelSpec;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import io.wifi.starrailexpress.contract.client.PlayerSeat;
 import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
-import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
@@ -26,7 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** 美梦无尽时的选人按钮。形态照搬 SwapperPlayerWidget：16x16、槽位底图 30x30、压暗加秒数。 */
-public class DreamPlayerWidget extends Button implements PlayerSeat {
+public class DreamPlayerWidget extends Button implements RoleInventoryPanelSpec.LiveAvatar, PlayerSeat {
 
     private final PlayerInfo disguiseTarget;
     private Component displayText = Component.empty();
@@ -49,12 +50,13 @@ public class DreamPlayerWidget extends Button implements PlayerSeat {
             ClientPlayNetworking.send(new DreamSelectPayload(disguiseTarget.getProfile().getId()));
         }, DEFAULT_NARRATION);
         this.disguiseTarget = disguiseTarget;
+        var game = RoleClient.game();
         if (disguiseTarget.getGameMode() != GameType.ADVENTURE) {
             setDisplayText(Component.translatable("hud.general.dead").withStyle(ChatFormatting.DARK_RED));
-        } else if (SREClient.gameComponent != null
-                && SREClient.gameComponent.isVisibleTeammate(disguiseTarget.getProfile().getId())) {
+        } else if (game != null && game.isVisibleTeammate(disguiseTarget.getProfile().getId())) {
             setDisplayText(Component.translatable("hud.general.killer_friend").withStyle(ChatFormatting.GREEN));
         }
+        syncCustomSeatState();
     }
 
     @Override
@@ -98,7 +100,8 @@ public class DreamPlayerWidget extends Button implements PlayerSeat {
     }
 
     /** 选人界面被 habitrain 玩家条接管，widget 本身不可见，状态只能通过 CustomSeatState 交给玩家条。 */
-    public void updateSeatState() {
+    @Override
+    public void syncCustomSeatState() {
         var player = Minecraft.getInstance().player;
         if (player == null) {
             return;
@@ -107,8 +110,8 @@ public class DreamPlayerWidget extends Button implements PlayerSeat {
         int cd = ability.getSkillState(MorpheusDreamHandler.DREAM_KEY).cooldown;
         boolean safe = player.hasEffect(ModEffects.SAFE_TIME);
         boolean blocked = cd > 0 || safe;
-        boolean ally = SREClient.gameComponent != null
-                && SREClient.gameComponent.isVisibleTeammate(disguiseTarget.getProfile().getId());
+        var game = RoleClient.game();
+        boolean ally = game != null && game.isVisibleTeammate(disguiseTarget.getProfile().getId());
         InventoryShopLayoutAccess.CustomSeatState state;
         if (blocked) {
             int sec = (cd + 19) / 20;
